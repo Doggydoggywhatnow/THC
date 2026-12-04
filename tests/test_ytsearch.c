@@ -14,7 +14,7 @@
 
 static int run_search(const MpvApi *api, const char *query, const char *ytdlp, YtResult *out, int *count, char *err)
 {
-    YtSearch *s = ytsearch_start(api, query, 10, ytdlp, err, 256);
+    YtSearch *s = ytsearch_start(api, query, 10, ytdlp, "thc_test_ytcache", err, 256);
     if (!s) return YTS_FAILED;
     int rc = YTS_PENDING;
     for (int i = 0; i < 400 && rc == YTS_PENDING; i++) {          /* up to 20 s */
@@ -81,12 +81,13 @@ int main(void)
         char line[1024] = "";
         if (f) { if (!fgets(line, sizeof line, f)) line[0] = 0; fclose(f); }
         CHECK(strstr(line, "--ignore-config") != NULL);
+        CHECK(strstr(line, "--cache-dir thc_test_ytcache") != NULL);          /* yt-dlp's cache stays in THC's folder */
         CHECK(strstr(line, "-- ytsearch10:x\" ; $(touch pwned) --exec y") != NULL);
     }
 
     /* an empty query never starts anything */
     remove(log);
-    YtSearch *none = ytsearch_start(&api, "   ", 10, fake, err, sizeof err);
+    YtSearch *none = ytsearch_start(&api, "   ", 10, fake, NULL, err, sizeof err);
     CHECK(none == NULL && err[0] && lines_in(log) == 0);
 
     /* yt-dlp fails, or finds nothing: a clear failure, not a hang */

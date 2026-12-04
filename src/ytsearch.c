@@ -17,7 +17,8 @@ static void set_err(char *err, size_t cap, const char *msg)
     if (err && cap) snprintf(err, cap, "%s", msg);
 }
 
-YtSearch *ytsearch_start(const MpvApi *api, const char *query, int n, const char *ytdlp_path, char *err, size_t err_cap)
+YtSearch *ytsearch_start(const MpvApi *api, const char *query, int n, const char *ytdlp_path, const char *cache_dir,
+                         char *err, size_t err_cap)
 {
     char url[YT_QUERY_MAX + 40];
     if (!youtube_search_url(query, n, url, sizeof url)) {
@@ -36,7 +37,7 @@ YtSearch *ytsearch_start(const MpvApi *api, const char *query, int n, const char
     /* hermetic: no mpv.conf, no scripts, no window; only the hook's one yt-dlp search can touch the network */
     api->set_option_string(h, "config", "no");
     YtMpvOption opts[24];
-    int no = youtube_search_options(opts, 24, ytdlp_path);
+    int no = youtube_search_options(opts, 24, ytdlp_path, cache_dir);
     for (int i = 0; i < no; i++) api->set_option_string(h, opts[i].name, opts[i].value);
     if (api->initialize(h) < 0) {
         api->terminate_destroy(h);

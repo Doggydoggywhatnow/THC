@@ -65,9 +65,10 @@ void chrome_topbar(App *a)
 
     /* portal tabs */
     /* the NSFW tab is not here at all while the portal is off or the tab is hidden */
-    TabDef tabs[NTABS + 1];
+    TabDef tabs[NTABS + 2];
     int ntabs = 0;
     for (int i = 0; i < NTABS; i++) tabs[ntabs++] = k_tabs[i];
+    if (a->set.youtube_tab) tabs[ntabs++] = (TabDef){ SCREEN_YOUTUBE, "YouTube", ICON_PLAY };     /* 0.4.0 */
     if (app_nsfw_tab_visible(a)) tabs[ntabs++] = (TabDef){ SCREEN_NSFW, "NSFW", ICON_BEER };
     /* when the window is narrow only the selected tab keeps its label, the others are icons (tablayout.c) */
     float label_w[TAB_MAX];

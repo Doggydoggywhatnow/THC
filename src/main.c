@@ -70,6 +70,17 @@ void app_confirm(App *a, int action, int arg, const char *title, const char *bod
     SDL_strlcpy(a->confirm.title, title, sizeof a->confirm.title);
     SDL_strlcpy(a->confirm.body, body, sizeof a->confirm.body);
     SDL_strlcpy(a->confirm.yes, yes, sizeof a->confirm.yes);
+    SDL_strlcpy(a->confirm.no, "Cancel", sizeof a->confirm.no);
+}
+
+void app_youtube_ask(App *a)
+{
+    app_confirm(a, CONFIRM_YOUTUBE, 0, "Allow YouTube to use the network?",
+                "THC will run yt-dlp through MPV, which contacts YouTube. YouTube sees your IP address and what you search for and watch. "
+                "THC itself makes no connection, saves nothing and uses no account. If \"Block network in MPV\" is on, it is lifted only "
+                "while a YouTube video plays. You can turn this off again in Settings, Network.",
+                "Allow YouTube");
+    SDL_strlcpy(a->confirm.no, "Not now", sizeof a->confirm.no);
 }
 
 static void SDLCALL export_chosen(void *ud, const char *const *list, int filter)
@@ -113,6 +124,11 @@ static void run_confirmed(App *a)
         break;
     case CONFIRM_DELETE_SHOT: screenshots_confirmed_delete(a); break;
     case CONFIRM_OPEN_NSFW: g_nsfw_confirmed = true; app_go(a, SCREEN_NSFW); break;
+    case CONFIRM_YOUTUBE:
+        a->set.youtube_allowed = true;
+        app_save_settings(a);
+        app_toast(a, "YouTube is allowed. Turn it off in Settings, Network.");
+        break;
     case CONFIRM_RESTORE: {
         BackupOptions opt = { a->bk_history, a->bk_screens };
         char err[256] = "";
@@ -145,6 +161,7 @@ static int portal_of(Screen s)
     case SCREEN_MUSIC: return PORTAL_MUSIC;
     case SCREEN_BOOKS: return PORTAL_BOOKS;
     case SCREEN_NSFW: return PORTAL_NSFW;
+    case SCREEN_YOUTUBE: return PORTAL_YOUTUBE;
     case SCREEN_SETTINGS: case SCREEN_SETUP: return PORTAL_NEUTRAL;
     default: return PORTAL_VIDEO;
     }
@@ -175,6 +192,7 @@ void app_go(App *a, Screen s)
     }
     a->screen = s;
     a->ui.focus = 0;
+    if (s == SCREEN_YOUTUBE && !a->set.youtube_allowed) app_youtube_ask(a);     /* the prompt comes before any use */
 }
 
 char *app_full_path(const App *a, int root, const FsNode *n, char *buf, size_t cap)
@@ -491,6 +509,7 @@ static void frame(App *a)
     ui->modal_layer = (a->confirm.open || queue_menu_open()) ? UI_MODAL_LAYER : 0;
     app_nsfw_frame(a);
     if (a->screen == SCREEN_NSFW && !app_nsfw_tab_visible(a)) app_go(a, a->last_portal ? a->last_portal : SCREEN_VIDEO);
+    if (a->screen == SCREEN_YOUTUBE && !a->set.youtube_tab) app_go(a, a->last_portal ? a->last_portal : SCREEN_VIDEO);
     ui_begin(ui);
     a->focus_file = NULL;
     art_frame(a);
@@ -511,6 +530,7 @@ static void frame(App *a)
         case SCREEN_BOOKS: portal_books(a, area); break;
         case SCREEN_SHOTS: portal_screenshots(a, area); break;
         case SCREEN_NSFW: portal_nsfw(a, area); break;
+        case SCREEN_YOUTUBE: portal_youtube(a, area); break;
         case SCREEN_SETTINGS: screen_settings(a, area); break;
         default: break;
         }
@@ -522,7 +542,7 @@ static void frame(App *a)
     chrome_toast(a);
     queue_menu_draw(a);
     if (a->confirm.open) {
-        int r = ui_confirm_dialog(ui, a->confirm.title, a->confirm.body, a->confirm.yes, "Cancel", a->confirm.fresh);
+        int r = ui_confirm_dialog(ui, a->confirm.title, a->confirm.body, a->confirm.yes, a->confirm.no, a->confirm.fresh);
         a->confirm.fresh = false;
         if (r) {
             a->confirm.open = false;

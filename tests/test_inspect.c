@@ -86,6 +86,13 @@ int main(void)
     CHECK(run("%s --data insp_fx --exe %s -v", INSPECT_BIN, INSPECT_CLEAN) == 0);
     CHECK(!strstr(out, "secret-name") && strstr(out, "thumbs/nsfw/: 1 files"));   /* NSFW screenshots are counted, not listed */
 
+    /* the YouTube portal (0.4.0): reported either way, and allowing it is a note, not a finding */
+    CHECK(run("%s --data insp_fx --exe %s", INSPECT_BIN, INSPECT_CLEAN) == 0 && strstr(out, "YouTube portal network access: not allowed"));
+    write_file("insp_fx/settings.ini", "mpv_block_network=true\nyoutube_allowed=1\n");
+    CHECK(run("%s --data insp_fx --exe %s", INSPECT_BIN, INSPECT_CLEAN) == 0);
+    CHECK(strstr(out, "YouTube portal network access: allowed by the user") && strstr(out, "contains no network code") && strstr(out, "Result: pass"));
+    write_file("insp_fx/settings.ini", "mpv_block_network=true\n");
+
     /* an NSFW folder (#34): reported as set; its path, its file names and the titles stay out of the report */
     write_file("insp_fx/settings.ini", "mpv_block_network=true\nnsfw_dir=/private/Secret Stash\n");
     CHECK(run("%s --data insp_fx --exe %s --show-titles", INSPECT_BIN, INSPECT_CLEAN) == 0);

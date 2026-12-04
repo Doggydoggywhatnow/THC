@@ -1047,7 +1047,7 @@ static void page_privacy(App *a, Layout *L)
     const Theme *t = &ui->th;
     note(a, L, ICON_SHIELD,
          "Everything stays on this device. THC makes no network requests, has no accounts and sends no "
-         "telemetry. What you watch is your business.");
+         "telemetry. The one optional exception is the YouTube portal, which asks first. What you watch is your business.");
     group(a, L, "History",
           "Where you stopped, what you watched and what you played. History is kept until you clear it. Turning a "
           "switch off stops recording for that portal (so resume does not work there); what is already saved stays "
@@ -1155,10 +1155,30 @@ static void page_privacy(App *a, Layout *L)
             nsfw_tag_list_settings(a, L);
         }
     }
-    group(a, L, "Network", "THC itself never uses the network. This also keeps MPV, which plays your videos, offline.");
+    group(a, L, "Network", "THC itself never uses the network. This also keeps MPV, which plays your videos, offline. The one exception is the optional YouTube portal below, and only after you allow it.");
     if (ui_toggle(ui, ui_id("set-mpvblock"), next_row(a, L, dp(ui, 72)), "Block network in MPV",
                   "No youtube-dl, no web addresses, only local files. Wins over mpv.conf.", &a->set.mpv_block_network))
         app_save_settings(a);
+    group(a, L, "YouTube (optional)",
+          "The YouTube portal searches and plays YouTube videos through yt-dlp and MPV. It does nothing until you allow it, "
+          "and THC itself still makes no connection: yt-dlp and MPV do.");
+    {
+        bool on = a->set.youtube_allowed, was = on;
+        tog(a, L, "set-youtube-allow", "Allow YouTube to use the network",
+            "Off by default. Turning it on asks first; turning it off stops it at once.", &on);
+        if (on != was) {
+            if (on) app_youtube_ask(a);                 /* the same prompt as in the portal; a yes sets it */
+            else { a->set.youtube_allowed = false; app_save_settings(a); }
+        }
+        bool tab = a->set.youtube_tab, tab_was = tab;
+        tog(a, L, "set-youtube-tab", "Show the YouTube tab", "Hiding it does not change whether YouTube is allowed.", &tab);
+        if (tab != tab_was) { a->set.youtube_tab = tab; app_save_settings(a); }
+        char before[sizeof a->set.ytdlp_path];
+        SDL_strlcpy(before, a->set.ytdlp_path, sizeof before);
+        ui_textfield(ui, ui_id("set-ytdlp-path"), next_row(a, L, dp(ui, 52)), a->set.ytdlp_path, sizeof a->set.ytdlp_path,
+                     "Path to yt-dlp (leave empty: MPV finds it on your PATH)");
+        if (strcmp(before, a->set.ytdlp_path)) app_save_settings(a);
+    }
     page_privacy_stored(a, L);
     group(a, L, "Episode descriptions", NULL);
     planned_row(a, L, "Fetch episode and season descriptions",

@@ -182,7 +182,17 @@ static void add_ytdl_path(YtMpvOption *o, int *n, const char *path)
     (*n)++;
 }
 
-int youtube_search_options(YtMpvOption *o, int max, const char *ytdlp_path)
+/* the raw options yt-dlp gets: no config file, no playlists, and its cache in THC's folder ("%<bytes>%" keeps a path whole) */
+static void raw_options(char *out, size_t cap, const char *cache_dir)
+{
+    snprintf(out, cap, "ignore-config=,no-playlist=");
+    if (cache_dir && *cache_dir && strlen(cache_dir) < 800) {
+        size_t l = strlen(out);
+        snprintf(out + l, cap - l, ",cache-dir=%%%d%%%s", (int)strlen(cache_dir), cache_dir);
+    }
+}
+
+int youtube_search_options(YtMpvOption *o, int max, const char *ytdlp_path, const char *cache_dir)
 {
     int n = 0;
     if (max < 12) return 0;
@@ -198,7 +208,9 @@ int youtube_search_options(YtMpvOption *o, int max, const char *ytdlp_path)
     add_opt(o, &n, "input-default-bindings", "no", false);
     add_opt(o, &n, "load-scripts", "no", false);          /* no user scripts in the hidden session */
     add_opt(o, &n, "ytdl", "yes", true);
-    add_opt(o, &n, "ytdl-raw-options", "ignore-config=,no-playlist=", true);
+    char raw[1100];
+    raw_options(raw, sizeof raw, cache_dir);
+    add_opt(o, &n, "ytdl-raw-options", raw, true);
     /* the search is a "ytdl://" address, which the hook always handles; the entries it returns are https addresses,
      * which "exclude" keeps away from the hook (every address, as a Lua pattern), and MPV's own network protocols are
      * switched off, so the only network use is the one yt-dlp search */
@@ -216,13 +228,15 @@ int youtube_search_options(YtMpvOption *o, int max, const char *ytdlp_path)
     return n;
 }
 
-int youtube_play_options(YtMpvOption *o, int max, const char *ytdlp_path)
+int youtube_play_options(YtMpvOption *o, int max, const char *ytdlp_path, const char *cache_dir)
 {
     int n = 0;
     if (max < 6) return 0;
+    char raw[1100];
+    raw_options(raw, sizeof raw, cache_dir);
     add_opt(o, &n, "ytdl", "yes", true);
     add_opt(o, &n, "ytdl-format", "bestvideo[height<=1080]+bestaudio/best[height<=1080]/best", false);
-    add_opt(o, &n, "ytdl-raw-options", "ignore-config=,no-playlist=", true);
+    add_opt(o, &n, "ytdl-raw-options", raw, true);
     add_ytdl_path(o, &n, ytdlp_path);
     return n;
 }

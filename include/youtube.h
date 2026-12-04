@@ -36,10 +36,10 @@ bool youtube_search_url(const char *query, int n, char *out, size_t cap);
 typedef struct YtMpvOption { const char *name; char value[1100]; bool late; } YtMpvOption;
 /* Options for the hidden search session (loaded with `config=no`: THC's mpv.conf cannot undo the lock-down): no window, no audio, no pictures; the hook may reach the network only for the
  * search itself (the playlist entries are not resolved: they are excluded from the hook and MPV's own network protocols
- * are blocked). `ytdlp_path` (may be NULL or empty) is the user's yt-dlp. Returns the count. */
-int youtube_search_options(YtMpvOption *out, int max, const char *ytdlp_path);
+ * are blocked). `ytdlp_path` (may be NULL or empty) is the user's yt-dlp; `cache_dir` (may be NULL) is where yt-dlp keeps its cache, so it stays in THC's own folder. Returns the count. */
+int youtube_search_options(YtMpvOption *out, int max, const char *ytdlp_path, const char *cache_dir);
 /* Options for playing a video: MPV's yt-dlp hook on, a format cap, raw options that keep playlists out. */
-int youtube_play_options(YtMpvOption *out, int max, const char *ytdlp_path);
+int youtube_play_options(YtMpvOption *out, int max, const char *ytdlp_path, const char *cache_dir);
 
 /* One search result, from an entry of MPV's playlist. */
 typedef struct YtResult {

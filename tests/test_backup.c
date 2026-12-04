@@ -48,7 +48,7 @@ int main(void)
     rmrf("bk_data"); rmrf("bk_dest"); rmrf("bk_media");
     MK("bk_data"); MK("bk_data/mpv"); MK("bk_data/mpv/scripts"); MK("bk_data/mpv/script-opts"); MK("bk_data/mpv/watch_later");
     MK("bk_data/thumbs"); MK("bk_data/screenshots"); MK("bk_data/screenshots/nsfw"); MK("bk_dest"); MK("bk_media");
-    put("bk_data/settings.ini", "volume = 40\nfuture_key = 1\nnsfw_dir = /mnt/Private Stash\nnsfw_rules = NSFW|*xxx*\n");
+    put("bk_data/settings.ini", "volume = 40\nfuture_key = 1\nnsfw_dir = /mnt/Private Stash\nnsfw_rules = NSFW|*xxx*\nyoutube_allowed = 1\nytdlp_path = /opt/yt-dlp\n");
     put("bk_data/mpv/mpv.conf", "volume=50\n");
     put("bk_data/mpv/input.conf", "F9 show-text hi\n");
     put("bk_data/mpv/scripts/a.lua", "-- a\n");
@@ -129,13 +129,16 @@ int main(void)
     put("bk_data/mpv/mpv.conf", "volume=1\n");
     CHECK(backup_stage_restore("bk_data", out2, &all, err, sizeof err));
     CHECK(backup_restore_pending("bk_data"));
-    char buf[256];
+    char buf[512];
     slurp("bk_data/settings.ini", buf, sizeof buf);
     CHECK(strstr(buf, "volume = 99"));                       /* untouched until applied */
     CHECK(backup_apply_staged("bk_data", err, sizeof err));
     CHECK(!backup_restore_pending("bk_data"));
     slurp("bk_data/settings.ini", buf, sizeof buf);
     CHECK(strstr(buf, "volume = 40") && strstr(buf, "future_key = 1"));
+    /* consent to use the network belongs to the machine: it comes back off, everything else stays (0.4.0) */
+    CHECK(strstr(buf, "youtube_allowed = 0") && !strstr(buf, "youtube_allowed = 1"));
+    CHECK(strstr(buf, "ytdlp_path = /opt/yt-dlp") && strstr(buf, "nsfw_dir = /mnt/Private Stash"));
     slurp("bk_data/mpv/mpv.conf", buf, sizeof buf);
     CHECK(strstr(buf, "volume=50"));
     History *r = history_open("bk_data/history.db", err, sizeof err);

@@ -158,6 +158,9 @@ typedef struct Settings {
     char nsfw_rules[256];                    /* same: kept for older and newer versions */
     bool nsfw_rules_notice_seen;             /* the one-time "name rules were removed" notice was dismissed */
     char nsfw_dir[THC_PATH_MAX];             /* the NSFW folder (#34): empty = none. Everything in it is NSFW */
+    bool youtube_allowed;                    /* 0.4.0: the user said yes to the YouTube portal using the network (consent, per machine) */
+    bool youtube_tab;                        /* show the YouTube tab */
+    char ytdlp_path[THC_PATH_MAX];           /* the user's yt-dlp (MPV's ytdl_hook ytdl_path); empty = MPV finds it on PATH */
     int nsfw_roots;                          /* bit i: library root i is treated as NSFW */
     char nsfw_pin_salt[64], nsfw_pin_hash[96];  /* never shown */
     int nsfw_relock_minutes;                 /* 0 = never */

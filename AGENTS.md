@@ -2,7 +2,7 @@
 
 THC is a lightweight multimedia player written in **C** (C11). **Stay in C.** See `README.md`: it is the spec.
 
-## Goal (the current release's build spec is `docs/0.3.1.md`; older specs are `docs/0.3.0.md`, `docs/0.2.0.md` and the README)
+## Goal (the current release's build spec is `docs/0.4.0.md`; older specs are `docs/0.3.1.md`, `docs/0.3.0.md`, `docs/0.2.0.md` and the README)
 The original goal, still the standard: a demo that shows off **everything in the README**, close to the final design. We optimize afterward. Features the README marks *(planned)* or *(later)* (audio effect plugins, screen reader support, episode metadata fetching) may be stubs.
 
 If you deviate from the README, update the README in the same change.
@@ -17,7 +17,7 @@ If you deviate from the README, update the README in the same change.
 
 ## Hard rules
 - **Never write to, move, rename, or reorganize users' media files.** Sorting only changes presentation inside THC.
-- **Privacy:** no network requests, no telemetry, no accounts. Data stays local.
+- **Privacy:** no network requests, no telemetry, no accounts. Data stays local. **One deliberate, owner-approved exception (0.4.0, `docs/0.4.0.md`): the opt-in YouTube portal.** It does nothing until the user says yes in a prompt, and it reaches the network only through yt-dlp and MPV (separate programs, through MPV's own ytdl hook), never through THC's own code: THC's program must still contain no network code, no process of THC's own may contact the network, and the consent (`youtube_allowed`) must stay off by default, per machine (a restored backup brings it back off), and visible in `thc-inspect`. No other feature may use the network.
 - **THC's MPV config is separate** from any standalone MPV install: set libmpv's `config=yes` and `config-dir` to THC's own directory. Never read or write the system MPV config.
 - All MPV options must remain usable (mpv.conf, input.conf, scripts, shaders, profiles).
 - Watch history lives in SQLite in the OS standard data directory, keyed by relative library path + file size + duration.
@@ -35,7 +35,7 @@ If you deviate from the README, update the README in the same change.
 - lib-Peep: https://github.com/Doggydoggywhatnow/lib-Peep
 
 ## Getting started
-Read `README.md`, this file and the current build spec (`docs/0.3.1.md`), then build the release on `dev` following the spec's build order. Commit and push after each slice. The slice order above is the history of v0.1.0; each later spec has its own build order.
+Read `README.md`, this file and the current build spec (`docs/0.4.0.md`), then build the release on `dev` following the spec's build order. Commit and push after each slice. The slice order above is the history of v0.1.0; each later spec has its own build order.
 
 ## CI
 CI (`.github/workflows/ci.yml`) currently only builds the skeleton. When you add SDL3, libmpv, SQLite, or lib-Peep, update the workflow in the same slice to install them on all three OSes (Linux, Windows, macOS) so CI stays green.

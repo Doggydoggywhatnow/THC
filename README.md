@@ -73,7 +73,7 @@ The optional **NSFW portal** (below) goes further: anything you mark NSFW stays 
 - Its own MPV configuration, separate from any standalone MPV install, with all of MPV's config options available
 - Runs on Windows, Linux, and macOS, on Wayland or X11
 - Lightweight, written in C
-- Fully local: no network features, accounts, or telemetry
+- Fully local: no accounts or telemetry, and no network use unless you turn on the optional **YouTube portal** (0.4.0), which asks first
 
 ## First launch
 
@@ -458,13 +458,25 @@ Inside it: `settings.ini` (plain text, editable while THC is closed), `history.d
 
 **Before reinstalling, back up `mpv.conf` and the `mpv/` folder**, or use **Settings, Privacy, Back up to a folder**. A backup is a plain folder with `settings.ini` and `mpv/` (and, if you tick the boxes, `history.db` and screenshots), never your media or caches. **Restore from a folder** shows what the backup holds and which THC wrote it, asks first, saves your current files into a `pre-restore/` folder, and applies the backup the next time THC starts. A backup from a newer THC restores what this THC understands. Settings that an older THC does not know are kept in `settings.ini` and written back unchanged, so going back to an older version does not lose them.
 
+## YouTube portal (0.4.0)
+
+An optional, separate portal for **searching YouTube and playing a video**, and nothing else. It shows as the **YouTube** tab (Settings can hide it).
+
+- **A prompt comes first.** Opening the tab, or turning it on in **Settings, Network**, asks **Allow YouTube to use the network?** and says plainly what happens: THC runs yt-dlp through MPV, which contacts YouTube; YouTube sees your IP address and what you search for and watch; THC itself makes no connection, saves nothing and uses no account. **Not now** leaves everything as it was. Until you allow it, no search, no playback and no connection happens.
+- **What it does:** type a search and get a plain list of titles (Enter plays), or paste a YouTube link (`youtube.com`, `youtu.be`, shorts, embeds) and play it. Only YouTube video links are accepted; playlists, channels and other sites are refused, and a `list=` in a link is dropped.
+- **What it leaves out, on purpose:** no home page or feed, no recommendations or "up next", no autoplay, no comments, no accounts or sign-in, no cookies, no thumbnails, no history, and nothing is downloaded or saved to your library.
+- **How it works:** THC uses **MPV's own yt-dlp support**. A hidden, window-less MPV session opens `ytdl://ytsearch...` and reads the results from MPV's playlist; the hook is told to leave every result alone and MPV's own network protocols are off, so the only network use is that one yt-dlp search. Playing opens MPV's normal window, where the same hook resolves the stream, and that playback alone is exempt from **Block network in MPV**. MPV's `ytdl-format`, `ytdl-raw-options` and `script-opts` in THC's `mpv.conf` keep working for playback. THC never starts yt-dlp itself and never parses its output.
+- **yt-dlp is yours to install** (it is Unlicense; THC does not bundle, download or update it): `pip install yt-dlp`, your package manager, or yt-dlp's release page. MPV finds it on your `PATH`, or set its path in **Settings, Network**. If it is missing, the portal says so.
+- **Look:** "Signal", a quiet charcoal with a cool teal accent, deliberately not YouTube's red or logo.
+
 ## Privacy
 
 Privacy is a core value, not a feature toggle.
 
 - All data stays on your device.
 - Watch history and resume positions are stored locally.
-- THC makes no network requests to report what you play.
+- THC makes no network requests to report what you play, has no accounts and sends no telemetry.
+- **One optional exception (0.4.0): the YouTube portal.** It does nothing until you answer a prompt with **Allow YouTube**. Then searching and playing YouTube videos starts yt-dlp through MPV, which contacts YouTube (YouTube sees your IP address and what you search for and watch). **THC's own program still contains no network code**: it opens a hidden MPV session to search and MPV's own yt-dlp support to play. Nothing from YouTube is saved (no history, no pictures, no cookies), and you can turn it off in Settings, Network, at any time. Consent belongs to the machine: restoring a backup brings it back off. `thc-inspect` reports whether it is allowed.
 - You can inspect and delete your stored data at any time.
 
 What you watch is your business. Period.
@@ -520,7 +532,7 @@ No. THC doesn't write anything into your media files, and it doesn't move, renam
 
 ### Does THC need an internet connection?
 
-No. THC works entirely offline and makes no network requests to report what you play. A future, optional feature may fetch episode and season descriptions, but it would be opt-in and off by default.
+No, unless you choose the optional YouTube portal (0.4.0), which asks first and only then lets yt-dlp and MPV contact YouTube. Otherwise THC works entirely offline and makes no network requests to report what you play. A future, optional feature may fetch episode and season descriptions, but it would be opt-in and off by default.
 
 ## Contributing
 

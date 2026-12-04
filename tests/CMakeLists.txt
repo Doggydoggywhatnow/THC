@@ -129,7 +129,7 @@ endif()
 
 # THC's core (history, queue, search) works with no network at all (skipped where unshare is not allowed).
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  foreach(t history_compat queue search)
+  foreach(t history_compat queue search youtube)
     add_test(NAME no_network_${t}
              COMMAND sh -c "unshare -n true 2>/dev/null || exit 77; exec unshare -n $<TARGET_FILE:test_${t}>"
              WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
@@ -144,5 +144,7 @@ if(THC_BUILD_APP AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
   if(THC_XVFB AND THC_PYTHON)
     add_test(NAME ui_nsfw COMMAND ${THC_PYTHON} -I ${CMAKE_CURRENT_SOURCE_DIR}/ui_nsfw_test.py $<TARGET_FILE:thc>)
     set_tests_properties(ui_nsfw PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+    add_test(NAME ui_youtube COMMAND ${THC_PYTHON} -I ${CMAKE_CURRENT_SOURCE_DIR}/ui_youtube_test.py $<TARGET_FILE:thc>)
+    set_tests_properties(ui_youtube PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
   endif()
 endif()

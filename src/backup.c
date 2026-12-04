@@ -297,6 +297,40 @@ bool backup_inspect(const char *folder, const char *current_version, BackupInfo 
 
 #define STAGE "restore-staged"
 
+/* Consent to use the network (YouTube portal, 0.4.0) belongs to the machine, not to a backup: a restored
+ * settings.ini always comes back with it off. Every other line, known or not, is left exactly as it was. */
+static bool reset_consent(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f) return false;
+    fseek(f, 0, SEEK_END);
+    long len = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (len < 0 || len > 4 * 1024 * 1024) { fclose(f); return false; }
+    char *buf = malloc((size_t)len + 1);
+    if (!buf) { fclose(f); return false; }
+    size_t got = fread(buf, 1, (size_t)len, f);
+    fclose(f);
+    buf[got] = 0;
+    FILE *o = fopen(path, "wb");
+    if (!o) { free(buf); return false; }
+    bool ok = true;
+    for (char *line = buf; *line;) {
+        char *nl = strchr(line, '\n');
+        size_t ll = nl ? (size_t)(nl - line) : strlen(line);
+        const char *k = line;
+        while (k < line + ll && (*k == ' ' || *k == '\t')) k++;
+        bool is_consent = strncmp(k, "youtube_allowed", 15) == 0 && (k[15] == ' ' || k[15] == '=' || k[15] == '\t');
+        if (is_consent) ok &= fputs("youtube_allowed = 0", o) >= 0;
+        else ok &= fwrite(line, 1, ll, o) == ll;
+        if (nl) ok &= fputc('\n', o) != EOF;
+        line = nl ? nl + 1 : line + ll;
+    }
+    ok &= fclose(o) == 0;
+    free(buf);
+    return ok;
+}
+
 bool backup_stage_restore(const char *data_dir, const char *folder, const BackupOptions *opt, char *err, size_t err_cap)
 {
     BackupInfo info;
@@ -308,7 +342,7 @@ bool backup_stage_restore(const char *data_dir, const char *folder, const Backup
     bool ok = true;
     join(s, sizeof s, folder, "settings.ini");
     join(d, sizeof d, stage, "settings.ini");
-    ok = copy_file(s, d);
+    ok = copy_file(s, d) && reset_consent(d);
     if (ok && info.has_mpv) {
         join(s, sizeof s, folder, "mpv");
         join(d, sizeof d, stage, "mpv");

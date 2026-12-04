@@ -87,7 +87,7 @@ int main(void)
 
     /* MPV options */
     YtMpvOption o[24];
-    int n = youtube_search_options(o, 24, NULL);
+    int n = youtube_search_options(o, 24, NULL, NULL);
     bool exclude = false, wl = false, noscripts = false;
     for (int i = 0; i < n; i++) {
         if (!strcmp(o[i].name, "script-opts") && strstr(o[i].value, "ytdl_hook-exclude=%2%%.")) exclude = true;
@@ -96,21 +96,22 @@ int main(void)
         if (!strcmp(o[i].name, "script-opts")) CHECK(!o[i].late);              /* the hook reads these at load */
     }
     CHECK(n > 0 && exclude && wl && noscripts);
-    n = youtube_search_options(o, 24, "/opt/my tools/yt-dlp,x=1");
+    n = youtube_search_options(o, 24, "/opt/my tools/yt-dlp,x=1", NULL);
     int sp = 0;
     for (int i = 0; i < n; i++)
         if (!strcmp(o[i].name, "script-opts")) { sp++; CHECK(strstr(o[i].value, "ytdl_hook-ytdl_path=%24%/opt/my tools/yt-dlp,x=1,ytdl_hook-exclude=%2%%.") != NULL); }
     CHECK(sp == 1);                                                            /* one script-opts, path and exclusion together */
-    CHECK(youtube_search_options(o, 3, NULL) == 0);
-    n = youtube_play_options(o, 24, NULL);
+    CHECK(youtube_search_options(o, 3, NULL, NULL) == 0);
+    n = youtube_play_options(o, 24, NULL, "/data/ytdlp-cache");
     bool ytdl = false, fmt = false;
     for (int i = 0; i < n; i++) {
         if (!strcmp(o[i].name, "ytdl") && !strcmp(o[i].value, "yes")) ytdl = true;
         if (!strcmp(o[i].name, "ytdl-format")) fmt = true;
+        if (!strcmp(o[i].name, "ytdl-raw-options")) CHECK(!strcmp(o[i].value, "ignore-config=,no-playlist=,cache-dir=%17%/data/ytdlp-cache"));
         CHECK(strcmp(o[i].name, "script-opts"));                                 /* none without a custom path */
     }
     CHECK(ytdl && fmt);
-    n = youtube_play_options(o, 24, "/usr/local/bin/yt-dlp");
+    n = youtube_play_options(o, 24, "/usr/local/bin/yt-dlp", NULL);
     int found = 0;
     for (int i = 0; i < n; i++) found += !strcmp(o[i].name, "script-opts") && strstr(o[i].value, "%21%/usr/local/bin/yt-dlp");
     CHECK(found == 1);

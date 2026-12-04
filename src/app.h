@@ -21,7 +21,8 @@ typedef enum Screen {
     SCREEN_BOOKS,
     SCREEN_SHOTS,
     SCREEN_NSFW,
-    SCREEN_SETTINGS
+    SCREEN_SETTINGS,
+    SCREEN_YOUTUBE            /* 0.4.0: after SCREEN_SETTINGS so saved screen numbers keep their meaning */
 } Screen;
 
 /* Library roots, as scanned from disk. */
@@ -113,7 +114,7 @@ typedef struct App {
     bool queue_open;               /* the queue panel is showing */
 
     /* a modal confirmation window (clear history, clear queue) */
-    struct { bool open, fresh; int action, arg; char title[96], body[320], yes[48]; } confirm;
+    struct { bool open, fresh; int action, arg; char title[96], body[640], yes[48], no[48]; } confirm;
 
     /* small notification at the bottom */
     char toast[256];
@@ -123,7 +124,10 @@ typedef struct App {
 /* main.c */
 void app_toast(App *a, const char *fmt, ...);
 void app_export_history(App *a, bool json);
-enum { CONFIRM_CLEAR_HISTORY = 1, CONFIRM_CLEAR_QUEUE, CONFIRM_RESTORE, CONFIRM_DELETE_SHOT, CONFIRM_OPEN_NSFW };
+enum { CONFIRM_CLEAR_HISTORY = 1, CONFIRM_CLEAR_QUEUE, CONFIRM_RESTORE, CONFIRM_DELETE_SHOT, CONFIRM_OPEN_NSFW, CONFIRM_YOUTUBE };
+/* The YouTube prompt (0.4.0): asks whether the YouTube portal may use the network. Nothing is contacted before a yes. */
+void app_youtube_ask(App *a);
+void portal_youtube(App *a, SDL_FRect area);
 bool screenshots_back(void);
 bool nsfw_folders_back(App *a);          /* one level up in the Folders view; false at the top */
 bool screenshots_back_nsfw(void);

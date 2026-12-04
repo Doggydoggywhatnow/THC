@@ -96,6 +96,19 @@ Theme theme_make(int portal, bool dark, bool hc, int accent)
             t.accent = rgb(0x047857); t.accent2 = rgb(0x6D28D9);
         }
         break;
+    case PORTAL_YOUTUBE: /* "Signal": a quiet charcoal with a cool teal; deliberately not YouTube's red */
+        if (dark) {
+            t.bg = rgb(0x0F1618); t.bg2 = rgb(0x080C0D);
+            t.surface = rgb(0x172326); t.surface_hi = rgb(0x1F3135); t.border = rgb(0x2A4045);
+            t.text = rgb(0xEEF6F6); t.text_dim = rgb(0x9DB5B8);
+            t.accent = rgb(0x3DD6C8); t.accent2 = rgb(0x6AA9FF);
+        } else {
+            t.bg = rgb(0xF1F7F7); t.bg2 = rgb(0xE4EFEF);
+            t.surface = rgb(0xFFFFFF); t.surface_hi = rgb(0xE9F3F3); t.border = rgb(0xC9DCDC);
+            t.text = rgb(0x0F1D1F); t.text_dim = rgb(0x435F63);
+            t.accent = rgb(0x0F766E); t.accent2 = rgb(0x1D4ED8);
+        }
+        break;
     case PORTAL_NSFW: /* "After hours": wine and neon, deliberately unlike the three public portals */
         if (dark) {
             t.bg = rgb(0x1C0A14); t.bg2 = rgb(0x0A0408);
@@ -1865,7 +1878,7 @@ int ui_confirm_dialog(Ui *ui, const char *title, const char *body, const char *y
     float th = ui_line_h(ui, TS_TITLE);
     /* measure the body by drawing it off-screen is not possible: estimate the lines */
     float lh = ui_line_h(ui, TS_BODY);
-    int lines = (int)(ui_text_w(ui, FONT_REGULAR, TS_BODY, body) / (w - 2 * pad)) + 1;
+    int lines = (int)(ui_text_w(ui, FONT_REGULAR, TS_BODY, body) / (w - 2 * pad)) + 2;    /* wrapping needs more lines than the width ratio says */
     float h = pad + th + dp(ui, 10) + lines * lh + dp(ui, 26) + dp(ui, 48) + pad;
     SDL_FRect r = { (ui->w - w) / 2, (ui->h - h) / 2, w, h };
     ui_shadow(ui, r, dp(ui, 22), dp(ui, 40), rgba(0x000000, 200));

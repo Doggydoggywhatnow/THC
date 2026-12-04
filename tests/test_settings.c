@@ -196,6 +196,31 @@ int main(void)
         CHECK(settings_save(&b, "thc_test_nsfw.ini") && settings_load(&b, "thc_test_nsfw.ini") && b.nsfw_relock_minutes == 240);
         remove("thc_test_nsfw.ini");
     }
+    /* YouTube portal keys (0.4.0): off until the user says yes; the path and the tab switch round-trip */
+    {
+        static Settings a, b, c;
+        settings_defaults(&a);
+        CHECK(!a.youtube_allowed && a.youtube_tab && a.ytdlp_path[0] == 0);
+        a.youtube_allowed = true;
+        a.youtube_tab = false;
+        snprintf(a.ytdlp_path, sizeof a.ytdlp_path, "/opt/my tools/yt-dlp");
+        CHECK(settings_save(&a, "thc_test_yt.ini"));
+        settings_defaults(&b);
+        CHECK(settings_load(&b, "thc_test_yt.ini"));
+        CHECK(b.youtube_allowed && !b.youtube_tab);
+        CHECK_STR(b.ytdlp_path, "/opt/my tools/yt-dlp");
+        CHECK(b.unknown[0] == 0);
+        /* a 0.3.x file has none of them: defaults, consent off */
+        FILE *f = fopen("thc_test_yt.ini", "wb");
+        CHECK(f != NULL);
+        fputs("setup_done = 1\nvideo_dir = /v\n", f);
+        fclose(f);
+        settings_defaults(&c);
+        c.youtube_allowed = true;                     /* loading must not keep a stale value for a missing key... */
+        settings_defaults(&c);
+        CHECK(settings_load(&c, "thc_test_yt.ini") && !c.youtube_allowed && c.youtube_tab);
+        remove("thc_test_yt.ini");
+    }
     /* a 0.3.0 file with name rules: the keys survive a load and save unchanged, nsfw_dir is empty (#34) */
     {
         static Settings o, p;

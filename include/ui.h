@@ -239,7 +239,7 @@ void ui_watch_status(Ui *ui, SDL_FRect r, float frac, bool watched, Color fill);
 
 /* Theme helpers. */
 Theme theme_make(int portal, bool dark, bool high_contrast, int accent_preset);
-enum { PORTAL_VIDEO = 0, PORTAL_MUSIC = 1, PORTAL_BOOKS = 2, PORTAL_NEUTRAL = 3, PORTAL_NSFW = 4 };
+enum { PORTAL_VIDEO = 0, PORTAL_MUSIC = 1, PORTAL_BOOKS = 2, PORTAL_NEUTRAL = 3, PORTAL_NSFW = 4, PORTAL_YOUTUBE = 5 };
 #define ACCENT_PRESET_COUNT 7
 extern const char *const k_accent_names[ACCENT_PRESET_COUNT];
 
