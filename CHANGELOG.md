@@ -2,6 +2,19 @@
 
 THC uses `x.y.z` versions: major, minor (big features), patch (small features, fixes, security).
 
+## 0.4.0
+
+### Added
+- **YouTube portal** (#37), optional and asking first. A separate **YouTube** tab to search YouTube for videos or paste a link and play it, and nothing else: no feed, no recommendations, no comments, no accounts or cookies, no thumbnails, no history, nothing downloaded. Opening it (or turning it on in Settings, Network) shows **Allow YouTube to use the network?**; until you say yes, nothing is contacted. It uses **MPV's own yt-dlp support**: a hidden MPV session searches (one yt-dlp call, no result is opened) and MPV's normal window plays, so THC starts no process and parses no JSON, and MPV's `ytdl-format`, `ytdl-raw-options` and `script-opts` keep working. Only YouTube video links are accepted (playlists, channels and other sites are refused). yt-dlp is installed by you (path in Settings, Network). Its look is "Signal", a charcoal and teal portal.
+- Settings: `youtube_allowed` (off), `youtube_tab` (on), `ytdlp_path`. `thc-inspect` reports whether YouTube is allowed, and THC's program still contains no network code. Consent belongs to the machine: restoring a backup brings it back off.
+
+### Changed
+- The privacy policy now has **one deliberate exception**, the YouTube portal, described in the README and `AGENTS.md`. Everything else is still offline.
+- The confirmation dialog's second button can be labelled (the YouTube prompt says "Not now"), and its height allows for wrapped text.
+
+### Known gaps
+- YouTube results show titles only (MPV's playlist has no channel or duration), and playback does not use the queue, history or the playback bar on purpose. The portal has not been tried against live YouTube from the build machine (its network was blocked): the search and playback paths are tested with a fake yt-dlp through real libmpv.
+
 ## 0.3.1
 
 ### Added

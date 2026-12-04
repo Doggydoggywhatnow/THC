@@ -26,7 +26,7 @@
 #endif
 
 #ifndef INSPECT_VERSION
-#define INSPECT_VERSION "0.3.1"
+#define INSPECT_VERSION "0.4.0"
 #endif
 
 /* ------------------------------------------------------------------------ */
