@@ -236,7 +236,7 @@ int youtube_play_options(YtMpvOption *o, int max, const char *ytdlp_path, const 
     raw_options(raw, sizeof raw, cache_dir);
     add_opt(o, &n, "ytdl", "yes", true);
     add_opt(o, &n, "ytdl-format", "bestvideo[height<=1080]+bestaudio/best[height<=1080]/best", false);
-    add_opt(o, &n, "ytdl-raw-options", raw, true);
+    add_opt(o, &n, "ytdl-raw-options", raw, false);     /* a default: mpv.conf may change it */
     add_ytdl_path(o, &n, ytdlp_path);
     return n;
 }

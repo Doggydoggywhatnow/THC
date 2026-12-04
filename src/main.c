@@ -792,7 +792,7 @@ int main(int argc, char **argv)
     a->running = true;
     while (a->running) {
         SDL_Event ev;
-        bool busy = a->ui.needs_redraw || a->video.active || a->scanning || a->toast[0] || music_busy(a);
+        bool busy = a->ui.needs_redraw || a->video.active || a->scanning || a->toast[0] || music_busy(a) || youtube_busy();
         if (!busy) {
             if (SDL_WaitEventTimeout(&ev, 1000)) handle_event(a, &ev);
         }
@@ -808,11 +808,13 @@ int main(int argc, char **argv)
             app_history_changed();
         }
         music_pump(a);
+        youtube_pump(a);
         perf_step(a);
         frame(a);
         perf_after_frame();
     }
 
+    youtube_shutdown();
     music_shutdown(a);
     tagcache_shutdown();
     thumbs_shutdown();

@@ -1,4 +1,5 @@
 #include "video.h"
+#include "youtube.h"
 
 #include <SDL3/SDL.h>
 #include <string.h>
@@ -78,8 +79,18 @@ bool video_play(VideoSession *s, const MpvApi *api, const char *path, const Vide
 {
     memset(s, 0, sizeof *s);
     s->api = api;
-    s->block_network = opt->block_network;
-    if (opt->block_network && video_is_url(path)) {
+    /* the YouTube portal: one playback may use the network, but only for a canonical YouTube video address */
+    bool yt = opt->youtube;
+    if (yt) {
+        char canon[64], id[YT_ID_LEN + 1];
+        if (!youtube_parse_link(path, canon, sizeof canon, id, NULL) || strcmp(canon, path) != 0) {
+            SDL_strlcpy(s->error, "That is not a YouTube video address", sizeof s->error);
+            return false;
+        }
+    }
+    bool block = opt->block_network && !yt;
+    s->block_network = block;
+    if (block && video_is_url(path)) {
         SDL_strlcpy(s->error, "THC does not open network addresses (Settings, Privacy)", sizeof s->error);
         return false;
     }
@@ -120,7 +131,7 @@ bool video_play(VideoSession *s, const MpvApi *api, const char *path, const Vide
     api->set_option_string(s->h, "input-default-bindings", "yes");
     api->set_option_string(s->h, "input-vo-keyboard", "yes");
     api->set_option_string(s->h, "osc", "yes");
-    if (opt->block_network) block_network_options(api, s->h, false);
+    if (block) block_network_options(api, s->h, false);
     api->set_option_string(s->h, "idle", opt->chain ? "yes" : "once");
     api->set_option_string(s->h, "keep-open", "no");
     api->set_option_string(s->h, "title", "${media-title} - THC");
@@ -142,15 +153,24 @@ bool video_play(VideoSession *s, const MpvApi *api, const char *path, const Vide
         if (SDL_getenv("THC_MPV_LOG")) SDL_Log("THC: starting a file at %s s", buf);   /* never the name: it could be NSFW */
     }
 
+    YtMpvOption yto[16];
+    int nyt = 0;
+    if (yt) {
+        nyt = youtube_play_options(yto, 16, opt->ytdlp_path, opt->ytdl_cache_dir);
+        for (int i = 0; i < nyt; i++)
+            if (!yto[i].late) api->set_option_string(s->h, yto[i].name, yto[i].value);
+    }
     int err = api->initialize(s->h);
     if (err >= 0) {
+        for (int i = 0; i < nyt; i++)                      /* the ones that must win over mpv.conf */
+            if (yto[i].late) api->set_property_string(s->h, yto[i].name, yto[i].value);
         /* mpv.conf is loaded at initialize and overrides the options set above, so
          * set them again as properties, which win: THC's rules for resuming hold
          * whatever mpv.conf says. */
         api->set_property_string(s->h, "resume-playback", "no");
         api->set_property_string(s->h, "save-position-on-quit", "no");
         api->set_property_string(s->h, "watch-later-directory", wl);
-        if (opt->block_network) block_network_options(api, s->h, true);
+        if (block) block_network_options(api, s->h, true);
         /* MPV's s key saves into THC's folder, whatever mpv.conf says (properties win over the config) */
         if (opt->screenshot_dir && *opt->screenshot_dir) {
             SDL_CreateDirectory(opt->screenshot_dir);
@@ -184,7 +204,15 @@ bool video_play(VideoSession *s, const MpvApi *api, const char *path, const Vide
     if (opt->wake_event)
         api->set_wakeup_callback(s->h, wakeup, (void *)(uintptr_t)opt->wake_event);
 
-    const char *cmd[] = { "loadfile", path, NULL };
+    /* a YouTube address goes in with "ytdl://": MPV's hook handles it first, instead of MPV trying to open the web
+     * page itself and only then falling back to yt-dlp (an extra request to the site) */
+    char target[96];
+    const char *load_path = path;
+    if (yt) {
+        SDL_snprintf(target, sizeof target, "ytdl://%s", path);
+        load_path = target;
+    }
+    const char *cmd[] = { "loadfile", load_path, NULL };
     err = api->command(s->h, cmd);
     if (err < 0) {
         SDL_snprintf(s->error, sizeof s->error, "loadfile: %s", api->error_string(err));

@@ -30,7 +30,11 @@ log = os.path.join(root, "ytdlp-calls.log")
 fakebin = os.path.join(root, "bin")
 os.makedirs(fakebin)
 fake = os.path.join(fakebin, "yt-dlp")
-open(fake, "w").write("#!/bin/sh\necho \"$*\" >> %s\necho '{\"_type\":\"playlist\",\"entries\":[]}'\n" % log)
+open(fake, "w").write("#!/bin/sh\necho \"$*\" >> %s\ncat <<'JSON'\n"
+                      '{"_type":"playlist","id":"q","title":"q","entries":['
+                      '{"_type":"url","ie_key":"Youtube","id":"dQw4w9WgXcQ","url":"https://www.youtube.com/watch?v=dQw4w9WgXcQ","title":"First result"},'
+                      '{"_type":"url","ie_key":"Youtube","id":"aaaaaaaaaaa","url":"https://www.youtube.com/watch?v=aaaaaaaaaaa","title":"Second result"}]}\n'
+                      "JSON\n" % log)
 os.chmod(fake, 0o755)
 
 
@@ -70,6 +74,25 @@ check(value("youtube_allowed") == "1", "Allow YouTube turns it on")
 # 3. once allowed it stays allowed across a restart, and hiding the tab does not change consent
 write_settings("youtube_allowed = 1\nyoutube_tab = 0\n")
 check(run([]) == 0 and value("youtube_allowed") == "1" and value("youtube_tab") == "0", "consent survives; the tab can be hidden")
+
+# 4. allowed: typing a search and pressing Enter reaches yt-dlp (through MPV's hook), once, with the query as one argument
+if not os.path.exists("/usr/lib/x86_64-linux-gnu/libmpv.so.2") and not shutil.which("mpv") and not os.environ.get("THC_LIBMPV"):
+    print("note: libmpv not found, skipping the search step")
+else:
+    write_settings("youtube_allowed = 1\n")
+    try:
+        os.remove(log)
+    except OSError:
+        pass
+    check(run([TAB, "wait", "text:hello world", "wait", "Return", "wait", "wait", "wait"]) == 0, "runs")
+    calls = open(log).read().splitlines() if os.path.exists(log) else []
+    check(len(calls) == 1, "one yt-dlp call for one search (got %d)" % len(calls))
+    check(calls and "-- ytsearch20:hello world" in calls[0], "the query is one argument after --")
+    # and without consent the same keys do nothing at all
+    write_settings("youtube_allowed = 0\n")
+    os.remove(log)
+    check(run([TAB, "wait", "click:530:485", "text:hello world", "wait", "Return", "wait", "wait"]) == 0, "runs")
+    check(not os.path.exists(log), "no consent: yt-dlp is never started")
 
 shutil.rmtree(root, ignore_errors=True)
 if failures:

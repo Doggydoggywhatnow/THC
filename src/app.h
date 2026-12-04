@@ -128,6 +128,10 @@ enum { CONFIRM_CLEAR_HISTORY = 1, CONFIRM_CLEAR_QUEUE, CONFIRM_RESTORE, CONFIRM_
 /* The YouTube prompt (0.4.0): asks whether the YouTube portal may use the network. Nothing is contacted before a yes. */
 void app_youtube_ask(App *a);
 void portal_youtube(App *a, SDL_FRect area);
+void app_youtube_play(App *a, const char *url, const char *title);   /* a canonical YouTube address; never queued, never recorded */
+bool youtube_busy(void);
+void youtube_pump(App *a);
+void youtube_shutdown(void);
 bool screenshots_back(void);
 bool nsfw_folders_back(App *a);          /* one level up in the Folders view; false at the top */
 bool screenshots_back_nsfw(void);

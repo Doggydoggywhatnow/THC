@@ -53,6 +53,11 @@ typedef struct VideoOptions {
     const char *screenshot_format;   /* "png", "jpg" or "webp" */
     const char *screenshot_template; /* MPV template */
     const char *panic_key;           /* mpv key name bound to the NSFW panic (script-message thc-panic), NULL = none */
+    bool youtube;                    /* 0.4.0: play a YouTube link through MPV's own yt-dlp hook (docs/0.4.0.md). Only a canonical
+                                      * https://www.youtube.com/watch?v=<id> address is accepted; THIS playback alone is exempt
+                                      * from block_network (the user said yes to the YouTube portal) */
+    const char *ytdlp_path;          /* the user's yt-dlp, or NULL/empty: MPV finds it on PATH */
+    const char *ytdl_cache_dir;      /* yt-dlp's cache, in THC's own folder */
 } VideoOptions;
 
 /* True for "scheme://..." (other than file://). */
