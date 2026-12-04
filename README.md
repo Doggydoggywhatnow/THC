@@ -67,7 +67,7 @@ The optional **NSFW portal** (below) goes further: anything you mark NSFW stays 
 - **Watched tracking:** a playback bar and checkmark under each video
 - **Video thumbnails:** a picture next to the video, or a frame THC grabs from it, on episodes and posters
 - **Tags from your audio files:** titles, artists, albums, track numbers and embedded cover art
-- **Queue, music search and listening history** (0.2.0), **screenshots** in THC's folder, and an optional, private **NSFW portal** (0.3.0)
+- **Queue, music search and listening history** (0.2.0), **screenshots** in THC's folder, and an optional, private **NSFW portal** (0.3.0) with a chosen **NSFW folder** grouped by subfolder (0.3.1)
 - Audio effect plugin support *(later release)*
 - Audiobook support with features suited to listening to books
 - Its own MPV configuration, separate from any standalone MPV install, with all of MPV's config options available
@@ -210,9 +210,10 @@ THC is available on **Windows**, **Linux**, and **macOS**. On Linux it runs on *
 
 THC ships as a **separate, dedicated build for each operating system**, rather than a single universal package.
 
-Platform notes for 0.3.0:
+Platform notes for 0.3.1:
 
 - CI builds and tests THC on Windows (x86-64, MSVC), Linux (x86-64) and macOS (Apple Silicon) on every push, including lib-Peep's assembly.
+- The Windows `thc.exe` in `downloads/` is built by CI (Release, static runtime). It builds and its tests pass, but it has not yet been run on a real Windows machine by the maintainers of this repository's CI. Please report problems.
 - Video playback opens MPV's own window through libmpv. This was tested on Linux; on macOS, libmpv's ability to open its own window depends on how libmpv was built, which has not been tested yet.
 
 ## How it works
@@ -489,6 +490,9 @@ THC builds on MPV, which has a wide range of accessibility features, and adds us
 - [x] Tags and embedded cover art from audio files
 - [x] Video thumbnails
 - [x] The logo opens About and Settings
+- [x] NSFW folder with a Folders view, and the reason shown for each NSFW item (0.3.1)
+- [ ] The NSFW folder's music and audiobooks in the NSFW Music and Audiobooks tabs (#35)
+- [ ] A robust emblem and tagging system (#36)
 - [ ] Gapless music playback
 - [ ] *(future, optional)* Fetching episode and season descriptions. This would be strictly opt-in and off by default, to keep THC private.
 
