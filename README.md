@@ -213,7 +213,7 @@ THC ships as a **separate, dedicated build for each operating system**, rather t
 Platform notes for 0.3.1:
 
 - CI builds and tests THC on Windows (x86-64, MSVC), Linux (x86-64) and macOS (Apple Silicon) on every push, including lib-Peep's assembly.
-- The Windows `thc.exe` in `downloads/` is built by CI (Release, static runtime). It builds and its tests pass, but it has not yet been run on a real Windows machine by the maintainers of this repository's CI. Please report problems.
+- The Windows `thc.exe` in `downloads/` is built by CI (Release, static runtime). It builds and its tests pass, but it has not yet been run on a real Windows machine. Please report problems.
 - Video playback opens MPV's own window through libmpv. This was tested on Linux; on macOS, libmpv's ability to open its own window depends on how libmpv was built, which has not been tested yet.
 
 ## How it works
