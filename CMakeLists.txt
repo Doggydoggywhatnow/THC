@@ -138,7 +138,8 @@ add_library(thc_core STATIC
   src/settings.c
   src/tablayout.c
   src/tags.c
-  src/thumbkey.c)
+  src/thumbkey.c
+  src/youtube.c)
 target_include_directories(thc_core PUBLIC include)
 target_link_libraries(thc_core PUBLIC SQLite::SQLite3)
 if(UNIX)
@@ -176,6 +177,7 @@ if(THC_BUILD_APP)
     src/portal_video.c
     src/scan.c
     src/scantree.c
+    src/ytsearch.c
     src/tagcache.c
     src/thumbgen.c
     src/thumbs.c
