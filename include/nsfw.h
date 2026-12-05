@@ -65,7 +65,8 @@ typedef struct NsfwGroup {
 /* Media files (video, audio, audiobook) under a node. */
 int nsfw_item_count(const FsNode *n);
 /* The groups of a folder: each direct subfolder that holds items, then "Unsorted" if files sit directly in it.
- * Empty folders are left out. Returns the number written (at most `max`). */
+ * Empty folders are left out. Writes at most `max` and returns the TRUE number of groups, which may be more than
+ * `max` (like snprintf), so a caller can size its buffer; `out` may be NULL to just count. */
 int nsfw_groups(const FsNode *dir, NsfwGroup *out, int max);
 /* Is `path` strictly inside `dir`? Is it the same folder? (separator and, on Windows, case insensitive) */
 bool nsfw_path_inside(const char *dir, const char *path);

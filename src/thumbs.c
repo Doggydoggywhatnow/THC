@@ -134,7 +134,7 @@ static bool start(App *a)
 {
     if (T.init) return T.thr != NULL;
     T.init = true;
-    if (!a->have_mpv) return false;
+    if (!app_mpv_ready(a)) return false;
     SDL_snprintf(T.dir, sizeof T.dir, "%sthumbs", a->data_dir);
     SDL_CreateDirectory(T.dir);
     T.entries = (Entry *)calloc(MAX_ENTRIES, sizeof *T.entries);
@@ -211,7 +211,7 @@ bool thumb_get(App *a, int root, const FsNode *file, char *out, size_t cap)
         return true;
     }
     /* 2. a generated frame */
-    if (!a->set.video_thumbs || !a->have_mpv || !start(a)) return false;
+    if (!a->set.video_thumbs || !app_mpv_ready(a) || !start(a)) return false;
     char key[24], hexkey[17], full[THC_PATH_MAX];
     app_full_path(a, root, file, full, sizeof full);
     thumb_key_cached(full, file->size, file->mtime, hexkey);   /* content-based, read once per session (#22) */

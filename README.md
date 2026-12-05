@@ -4,7 +4,7 @@
 
 THC is a graphical interface for your local media, written in C. It shows what's already on your device, built around the way you already organize your files, and makes browsing it feel as unique and enjoyable as booting up a streaming service, without the streaming service. No accounts, no uploads, no subscriptions: just your library, on your device.
 
-> **Status:** version 0.4.0, an early demo of the full design. Sections marked *(planned)* or *(later)* describe where THC is headed rather than what ships today.
+> **Status:** version 0.4.1, an early demo of the full design. Sections marked *(planned)* or *(later)* describe where THC is headed rather than what ships today.
 
 ---
 
@@ -211,7 +211,7 @@ THC is available on **Windows**, **Linux**, and **macOS**. On Linux it runs on *
 
 THC ships as a **separate, dedicated build for each operating system**, rather than a single universal package.
 
-Platform notes for 0.4.0:
+Platform notes for 0.4.1:
 
 - CI builds and tests THC on Windows (x86-64, MSVC), Linux (x86-64) and macOS (Apple Silicon) on every push, including lib-Peep's assembly.
 - The Windows `thc.exe` in `downloads/` is built by CI (Release, static runtime). It builds and its tests pass, but it has not yet been run on a real Windows machine. Please report problems.
@@ -327,24 +327,24 @@ A few options are fixed by THC so its watch history stays correct, and `mpv.conf
 
 ## Downloads
 
-Linux packages and the Windows `.exe` for **v0.4.0** (x86-64) are rebuilt by CI on every push to `dev` and stored in the [`downloads/`](https://github.com/Doggydoggywhatnow/THC/tree/dev/downloads) folder.
+Linux packages and the Windows `.exe` for **v0.4.1** (x86-64) are rebuilt by CI on every push to `dev` and stored in the [`downloads/`](https://github.com/Doggydoggywhatnow/THC/tree/dev/downloads) folder.
 
 | System | Download | Install |
 | --- | --- | --- |
-| Windows (x86-64) | [thc-0.4.0-windows-x86_64.exe](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/thc-0.4.0-windows-x86_64.exe) | one file with SDL3, SQLite and the C runtime built in; run it. For video, put `libmpv-2.dll` next to it |
-| Debian, Ubuntu, Mint | [thc_0.4.0_amd64.deb](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/thc_0.4.0_amd64.deb) | `sudo apt install ./thc_0.4.0_amd64.deb` |
-| Any distribution (AppImage) | [THC-0.4.0-x86_64.AppImage](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/THC-0.4.0-x86_64.AppImage) | `chmod +x THC-*.AppImage && ./THC-*.AppImage` |
-| Alpine Linux | [thc-0.4.0-r0-alpine-x86_64.apk](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/thc-0.4.0-r0-alpine-x86_64.apk) | `sudo apk add --allow-untrusted ./thc-0.4.0-r0-alpine-x86_64.apk` |
-| Void Linux | [thc-0.4.0_1.x86_64.xbps](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/thc-0.4.0_1.x86_64.xbps) | `xbps-rindex -a thc-*.xbps && sudo xbps-install -R $PWD thc` |
-| Other (tarball) | [thc-0.4.0-linux-x86_64.tar.gz](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/thc-0.4.0-linux-x86_64.tar.gz) | unpack into `/usr` or `~/.local` |
+| Windows (x86-64) | [thc-0.4.1-windows-x86_64.exe](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/thc-0.4.1-windows-x86_64.exe) | one file with SDL3, SQLite and the C runtime built in; run it. For video, put `libmpv-2.dll` next to it |
+| Debian, Ubuntu, Mint | [thc_0.4.1_amd64.deb](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/thc_0.4.1_amd64.deb) | `sudo apt install ./thc_0.4.1_amd64.deb` |
+| Any distribution (AppImage) | [THC-0.4.1-x86_64.AppImage](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/THC-0.4.1-x86_64.AppImage) | `chmod +x THC-*.AppImage && ./THC-*.AppImage` |
+| Alpine Linux | [thc-0.4.1-r0-alpine-x86_64.apk](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/thc-0.4.1-r0-alpine-x86_64.apk) | `sudo apk add --allow-untrusted ./thc-0.4.1-r0-alpine-x86_64.apk` |
+| Void Linux | [thc-0.4.1_1.x86_64.xbps](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/thc-0.4.1_1.x86_64.xbps) | `xbps-rindex -a thc-*.xbps && sudo xbps-install -R $PWD thc` |
+| Other (tarball) | [thc-0.4.1-linux-x86_64.tar.gz](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/thc-0.4.1-linux-x86_64.tar.gz) | unpack into `/usr` or `~/.local` |
 
 **thc-inspect** (read-only; checks what THC stores and whether it uses the network):
 
 | System | Download |
 | --- | --- |
-| Linux | [thc-inspect-0.4.0-x86_64.AppImage](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/thc-inspect-0.4.0-x86_64.AppImage) (also installed by the .deb and tarball) |
-| Windows | [thc-inspect-0.4.0-windows-x86_64.exe](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/thc-inspect-0.4.0-windows-x86_64.exe) |
-| macOS | [thc-inspect-0.4.0-macos-arm64](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/thc-inspect-0.4.0-macos-arm64) |
+| Linux | [thc-inspect-0.4.1-x86_64.AppImage](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/thc-inspect-0.4.1-x86_64.AppImage) (also installed by the .deb and tarball) |
+| Windows | [thc-inspect-0.4.1-windows-x86_64.exe](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/thc-inspect-0.4.1-windows-x86_64.exe) |
+| macOS | [thc-inspect-0.4.1-macos-arm64](https://github.com/Doggydoggywhatnow/THC/raw/dev/downloads/thc-inspect-0.4.1-macos-arm64) |
 
 Video playback needs MPV's library (libmpv) on your system: `libmpv2` on Debian/Ubuntu, `mpv-libs` on Alpine, `mpv` on Void, `libmpv-2.dll` next to `thc.exe` on Windows (mpv.io builds). The .deb, .apk and .xbps pull it in; the AppImage, tarball and Windows `.exe` use whatever is installed or placed next to them. Music works without it.
 

@@ -200,18 +200,24 @@ int nsfw_item_count(const FsNode *n)
 
 int nsfw_groups(const FsNode *dir, NsfwGroup *out, int max)
 {
-    if (!dir || !dir->dir || !out) return 0;
+    if (!dir || !dir->dir) return 0;
     int n = 0, loose = 0;
     for (int i = 0; i < dir->nkids; i++) {
         const FsNode *k = dir->kids[i];
         if (k->dir) {
             int c = nsfw_item_count(k);
-            if (c > 0 && n < max) out[n++] = (NsfwGroup){ k, k->name, c };
+            if (c > 0) {
+                if (out && n < max) out[n] = (NsfwGroup){ k, k->name, c };
+                n++;
+            }
         } else if (nsfw_item_count(k)) {
             loose++;
         }
     }
-    if (loose > 0 && n < max) out[n++] = (NsfwGroup){ NULL, "Unsorted", loose };
+    if (loose > 0) {
+        if (out && n < max) out[n] = (NsfwGroup){ NULL, "Unsorted", loose };
+        n++;
+    }
     return n;
 }
 

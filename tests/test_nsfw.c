@@ -174,6 +174,25 @@ int main(void)
         fs_free(e);
         fs_free(t);
     }
+    /* more groups than the caller made room for: the count is the true one, so a caller can size its buffer (no group
+     * is silently dropped past a fixed limit) */
+    {
+        FsNode *big = fs_new("/big", true);
+        char p[64];
+        for (int i = 0; i < 300; i++) {
+            snprintf(p, sizeof p, "Folder %03d/a.mkv", i);
+            fs_add_path(big, p, 1, 1);
+        }
+        fs_add_path(big, "loose.mkv", 1, 1);
+        NsfwGroup few[8];
+        CHECK(nsfw_groups(big, few, 8) == 301);                  /* 300 folders + Unsorted, though only 8 fit */
+        CHECK(nsfw_groups(big, NULL, 0) == 301);
+        NsfwGroup *all = malloc(sizeof *all * 301);
+        CHECK(all && nsfw_groups(big, all, 301) == 301);
+        if (all) CHECK_STR(all[300].name, "Unsorted");
+        free(all);
+        fs_free(big);
+    }
     /* path helpers for the exclusion of a NSFW folder that sits inside a library folder */
     CHECK(nsfw_path_inside("/media/video", "/media/video/private"));
     CHECK(nsfw_path_inside("/media/video/", "/media/video/private/deep"));

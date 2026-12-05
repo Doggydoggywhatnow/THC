@@ -60,3 +60,27 @@ A target is a line to hold, not a promise of a number on every machine.
 - Search is well inside a frame up to 50,000 songs (11 ms at worst).
 
 Nothing was optimized in 0.3.0.
+
+## Memory after #29 (0.4.1)
+
+The 0.3.0 baseline put THC at about 196 MB with a small library, against a target of 150 MB. Looking at where it goes (same machine,
+Xvfb, software rendering):
+
+| What | Peak memory |
+| --- | --- |
+| A bare SDL3 window with a renderer, nothing of THC's | 112 MB |
+| ...plus loading libmpv (FFmpeg, libplacebo and friends) | 146 MB |
+| THC 0.3.1 / 0.4.0, 51-file library, before the harness's stress test | 173 MB |
+| THC 0.3.1 / 0.4.0, at the end of the harness (it builds a 10,000-item queue, about 24 MB, a `QueueItem` is 2,392 bytes) | 196 MB |
+| **THC 0.4.1: libmpv loaded on first use, 51 files, before / after the stress test** | **137 / 161 MB** |
+| THC 0.4.1, 1,030 files, before / after the stress test | 140 / 163 MB |
+
+- **112 MB of it is the display stack, not THC** (software OpenGL under Xvfb). A real GPU desktop will differ, so the number is a
+  comparison between THC versions, not a promise for every machine.
+- **The fix:** THC loaded libmpv at start-up even when you only listen to music. It now loads it the first time something needs it
+  (playing a video or an audiobook that needs it, video thumbnails, YouTube, or opening Settings, which shows its status). About 35 MB less
+  for a session that never plays a video.
+- The harness now prints the peak **before** its queue stress test as well (`peak_before_queue_kb`), because the queue test is part of
+  the harness, not of an idle THC.
+- Still open: a `QueueItem` is 2,392 bytes (a full path, a relative path and an art path are stored inline), so a very large queue costs
+  real memory. Filed separately.

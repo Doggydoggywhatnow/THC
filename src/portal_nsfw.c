@@ -109,8 +109,16 @@ static void portal_folders(App *a, SDL_FRect area)
     float cy = y - off;
     float rh = dp(ui, 60), gap = dp(ui, 8);
     char meta[64];
-    NsfwGroup g[256];
-    int ng = dir ? nsfw_groups(dir, g, 256) : 0;
+    /* sized from the true count: no folder is dropped past a fixed limit */
+    static NsfwGroup *g;
+    static int gcap;
+    int ng = dir ? nsfw_groups(dir, NULL, 0) : 0;
+    if (ng > gcap) {
+        NsfwGroup *bigger = SDL_realloc(g, sizeof *g * (size_t)ng);
+        if (bigger) { g = bigger; gcap = ng; }
+    }
+    if (ng > gcap) ng = gcap;                            /* out of memory: show what fits */
+    if (ng > 0) nsfw_groups(dir, g, ng);
     /* a folder that holds only loose files lists them directly, instead of one "Unsorted" group */
     bool files = a->nfold_unsorted || (a->nfold_rel[0] && ng == 1 && g[0].dir == NULL);
     if (dir && files) {
@@ -128,11 +136,8 @@ static void portal_folders(App *a, SDL_FRect area)
                 if (f->kind == MK_VIDEO) {
                     app_play_video(a, ROOT_NSFW, f);
                 } else {
-                    const FsNode *list[512];
-                    int nl = music_tracks(a, ROOT_NSFW, dir, list, 512), idx = 0;
-                    for (int k = 0; k < nl; k++)
-                        if (list[k] == f) idx = k;
-                    music_play_folder(a, ROOT_NSFW, dir, idx);
+                    /* just this file: no index into a list that could be cut short (music_play_folder holds 512 items) */
+                    music_play_folder(a, ROOT_NSFW, f, 0);
                 }
             }
             cy += rh + gap;

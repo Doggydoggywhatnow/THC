@@ -45,14 +45,14 @@ def main():
     sizes = [int(x) for x in sys.argv[2:]] or [1000]
     print("<!-- %s, %s, %d CPUs -->" % (platform.platform(), platform.machine(), os.cpu_count() or 0))
     print("| files | scan | tags | first frame | scroll frame avg / p95 / max | search build | search per key (avg / max) | "
-          "queue 10k add / shuffle / export | peak memory |")
+          "queue 10k add / shuffle / export | peak memory before the queue test / at the end |")
     print("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     for n in sizes:
         r = one(thc, n)
-        print("| %d | %.0f ms | %.0f ms | %.0f ms | %.1f / %.1f / %.1f ms | %.1f ms | %.2f / %.2f ms | %.1f / %.1f / %.1f ms | %.0f MB |" % (
+        print("| %d | %.0f ms | %.0f ms | %.0f ms | %.1f / %.1f / %.1f ms | %.1f ms | %.2f / %.2f ms | %.1f / %.1f / %.1f ms | %.0f / %.0f MB |" % (
             r["files"], r["scan_ms"], r["tags_ms"], r["first_frame_ms"], r["scroll_avg_ms"], r["scroll_p95_ms"],
             r["scroll_max_ms"], r["search_build_ms"], r["search_query_avg_ms"], r["search_query_max_ms"],
-            r["queue_add_10000_ms"], r["queue_shuffle_ms"], r["queue_export_ms"], r["peak_rss_kb"] / 1024.0))
+            r["queue_add_10000_ms"], r["queue_shuffle_ms"], r["queue_export_ms"], r.get("peak_before_queue_kb", 0) / 1024.0, r["peak_rss_kb"] / 1024.0))
         sys.stdout.flush()
 
 

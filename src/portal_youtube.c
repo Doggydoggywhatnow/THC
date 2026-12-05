@@ -81,7 +81,7 @@ static void start_search(App *a)
         app_youtube_ask(a);
         return;
     }
-    if (!a->have_mpv) {
+    if (!app_mpv_ready(a)) {
         SDL_strlcpy(g_msg, "libmpv was not found. The YouTube portal needs MPV (libmpv) and yt-dlp.", sizeof g_msg);
         return;
     }
@@ -113,7 +113,7 @@ void app_youtube_play(App *a, const char *url, const char *title)
         app_youtube_ask(a);
         return;
     }
-    if (!a->have_mpv) {
+    if (!app_mpv_ready(a)) {
         app_toast(a, "libmpv was not found. Install mpv (libmpv) to play videos.");
         return;
     }

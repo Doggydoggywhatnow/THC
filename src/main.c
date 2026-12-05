@@ -61,6 +61,16 @@ void app_toast(App *a, const char *fmt, ...)
     a->toast_until = a->ui.time + 3.5;
 }
 
+bool app_mpv_ready(App *a)
+{
+    if (!a->mpv_tried) {
+        a->mpv_tried = true;
+        a->have_mpv = mpv_dyn_load(&a->mpv, a->set.libmpv_path);
+        SDL_Log(a->have_mpv ? "THC: libmpv loaded" : "libmpv not found: video playback is disabled");
+    }
+    return a->have_mpv;
+}
+
 void app_confirm(App *a, int action, int arg, const char *title, const char *body, const char *yes)
 {
     a->confirm.open = true;
@@ -757,8 +767,7 @@ int main(int argc, char **argv)
     history_set_exists_check(a->hist, history_exists_check, a);
     app_nsfw_init(a);
 
-    a->have_mpv = mpv_dyn_load(&a->mpv, a->set.libmpv_path);
-    if (!a->have_mpv) SDL_Log("libmpv not found: video playback is disabled");
+    /* libmpv is not loaded here: app_mpv_ready() does it when something first needs it (#29) */
     a->mpv_event = SDL_RegisterEvents(1);
     a->dlg_mutex = SDL_CreateMutex();
 

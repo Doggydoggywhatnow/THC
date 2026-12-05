@@ -2,6 +2,13 @@
 
 THC uses `x.y.z` versions: major, minor (big features), patch (small features, fixes, security).
 
+## 0.4.1
+
+### Fixed
+- **Memory** (#29): libmpv, with FFmpeg and the libraries it pulls in, was loaded at start-up even for music-only sessions. It now loads the first time something needs it (a video, an audiobook that needs it, video thumbnails, YouTube, or opening Settings). The idle peak with a small library drops from 173 MB to 137 MB in the same test setup (`docs/performance.md`). The performance harness also reports the peak before its 10,000-item queue stress test, which had been inflating the number by about 24 MB.
+- **NSFW Folders view** (#34): a NSFW folder with more than 256 subfolders showed only the first 256 groups; every group is now shown. Playing a music file from a large "Unsorted" or subfolder list looked the file up in a fixed 512-entry list and could play the wrong track past it; it now plays exactly the file you chose.
+- Compiler warnings about the new video options in `player.c` (from 0.4.0) are gone.
+
 ## 0.4.0
 
 ### Added

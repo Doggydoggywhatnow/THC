@@ -209,7 +209,7 @@ static void page_library(App *a, Layout *L)
           "Video thumbnails come from a picture next to the video, or a frame THC grabs from the video itself. "
           "Frames are cached in THC's own folder, never next to your media.");
     if (ui_toggle(ui, ui_id("set-thumbs"), next_row(a, L, dp(ui, 72)), "Make video thumbnails",
-                  a->have_mpv ? "Uses a little CPU and disk while you browse" : "Needs libmpv, which was not found",
+                  app_mpv_ready(a) ? "Uses a little CPU and disk while you browse" : "Needs libmpv, which was not found",
                   &a->set.video_thumbs))
         app_save_settings(a);
     if (ui_button(ui, ui_id("set-thumbs-clear"), (SDL_FRect){ L->x, L->y, dp(ui, 280), dp(ui, 46) },
@@ -637,7 +637,7 @@ static void run_check(App *a)
     g_checked = true;
     char *text = read_text(path);
     if (!text) return;
-    if (!a->have_mpv) { g_check_failed = true; SDL_free(text); return; }
+    if (!app_mpv_ready(a)) { g_check_failed = true; SDL_free(text); return; }
     /* ask a throw-away libmpv handle that is never initialized (no window, no playback) */
     mpv_handle *h = a->mpv.create();
     if (h) {
@@ -862,6 +862,7 @@ static void page_mpv(App *a, Layout *L)
     SDL_FRect s = next_row(a, L, dp(ui, 72));
     ui_fill(ui, s, t->surface, dp(ui, 12));
     char st[THC_PATH_MAX + 32];
+    app_mpv_ready(a);                  /* the status needs the answer: opening Settings is one of the things that loads libmpv */
     if (a->have_mpv) {
         unsigned long v = a->mpv.client_api_version();
         SDL_snprintf(st, sizeof st, "%s  (client API %lu.%lu)", a->mpv.path, v >> 16, v & 0xffff);
@@ -882,6 +883,7 @@ static void page_mpv(App *a, Layout *L)
         app_save_settings(a);
         if (!a->video.h) {
             mpv_dyn_unload(&a->mpv);
+            a->mpv_tried = true;
             a->have_mpv = mpv_dyn_load(&a->mpv, a->set.libmpv_path);
             app_toast(a, a->have_mpv ? "libmpv loaded" : "libmpv could not be loaded from there");
         } else {

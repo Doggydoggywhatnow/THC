@@ -14,6 +14,8 @@
 
 enum { S_SCAN, S_TAGS, S_BENCH, S_SCROLL, S_DONE };
 
+static long peak_rss_kb(void);
+
 static struct {
     bool on;
     int state;
@@ -21,6 +23,7 @@ static struct {
     double first_frame, scan_ms, tags_ms, search_build_ms, search_avg_ms, search_max_ms, queue_add_ms, queue_shuffle_ms,
         queue_export_ms, queue_remove_ms;
     int files, songs, scroll_frames, search_queries;
+    long peak_before_queue_kb;   /* the high-water mark before the synthetic 10,000-item queue (about 24 MB by itself) is built */
     double frames[400];
     Uint64 last_frame;
     bool got_first;
@@ -92,6 +95,7 @@ static void bench(App *a)
     P.search_max_ms = mx;
     search_index_clear(&x);
 
+    P.peak_before_queue_kb = peak_rss_kb();          /* what the app itself needed: the queue below is only a stress test */
     /* a large queue: add, shuffle, remove, export */
     Queue qu;
     queue_init(&qu, QUEUE_MUSIC);
@@ -191,10 +195,10 @@ void perf_step(App *a)
                "\"scroll_frames\":%d,\"scroll_avg_ms\":%.2f,\"scroll_p95_ms\":%.2f,\"scroll_max_ms\":%.2f,"
                "\"search_build_ms\":%.2f,\"search_query_avg_ms\":%.3f,\"search_query_max_ms\":%.3f,"
                "\"queue_add_10000_ms\":%.2f,\"queue_shuffle_ms\":%.2f,\"queue_export_ms\":%.2f,\"queue_remove_1000_ms\":%.2f,"
-               "\"peak_rss_kb\":%ld}\n",
+               "\"peak_before_queue_kb\":%ld,\"peak_rss_kb\":%ld}\n",
                P.files, P.songs, P.scan_ms, P.tags_ms, P.first_frame, n, n ? sum / n : 0, n ? P.frames[(int)(n * 0.95)] : 0,
                n ? P.frames[n - 1] : 0, P.search_build_ms, P.search_avg_ms, P.search_max_ms, P.queue_add_ms, P.queue_shuffle_ms,
-               P.queue_export_ms, P.queue_remove_ms, peak_rss_kb());
+               P.queue_export_ms, P.queue_remove_ms, P.peak_before_queue_kb, peak_rss_kb());
         fflush(stdout);
         a->running = false;
         break;

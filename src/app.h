@@ -59,7 +59,8 @@ typedef struct App {
 
     History *hist;
     MpvApi mpv;
-    bool have_mpv;
+    bool have_mpv;                 /* libmpv is loaded (see app_mpv_ready: it loads on first need, not at start-up) */
+    bool mpv_tried;                /* a load was attempted */
     Uint32 mpv_event;
 
     /* video playback */
@@ -126,6 +127,10 @@ void app_toast(App *a, const char *fmt, ...);
 void app_export_history(App *a, bool json);
 enum { CONFIRM_CLEAR_HISTORY = 1, CONFIRM_CLEAR_QUEUE, CONFIRM_RESTORE, CONFIRM_DELETE_SHOT, CONFIRM_OPEN_NSFW, CONFIRM_YOUTUBE };
 /* The YouTube prompt (0.4.0): asks whether the YouTube portal may use the network. Nothing is contacted before a yes. */
+/* libmpv is loaded the first time something needs it (a video, a book, thumbnails, YouTube, the Settings status), not at
+ * start-up: loading it pulls in FFmpeg and friends, about 35 MB that a music-only session never uses (#29). Returns
+ * whether it is available. */
+bool app_mpv_ready(App *a);
 void app_youtube_ask(App *a);
 void portal_youtube(App *a, SDL_FRect area);
 void app_youtube_play(App *a, const char *url, const char *title);   /* a canonical YouTube address; never queued, never recorded */

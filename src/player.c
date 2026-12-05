@@ -204,10 +204,10 @@ static bool start_audio(App *a, const QueueItem *it, double start)
     bool engine_ok = audio_engine_handles(name) && it->kind != QK_VIDEO;
     bool book = it->kind == QK_BOOK;
     /* Audiobooks prefer libmpv (speed without pitch change, M4B chapters). Songs prefer THC's engine. */
-    bool use_mpv = a->have_mpv && (!engine_ok || book);
+    bool use_mpv = (!engine_ok || book) && app_mpv_ready(a);       /* libmpv loads only when this really needs it */
     char err[256] = "";
     if (use_mpv) {
-        VideoOptions o = { a->mpv_dir, start, true, a->mpv_event, false, a->set.mpv_block_network, NULL, NULL, NULL, NULL };
+        VideoOptions o = { a->mpv_dir, start, true, a->mpv_event, false, a->set.mpv_block_network, NULL, NULL, NULL, NULL, false, NULL, NULL };
         if (video_play(&P.mpv, &a->mpv, it->path, &o)) {
             P.ab = BK_MPV;
             video_set_volume(&P.mpv, a->set.volume);
@@ -254,7 +254,7 @@ void player_cycle_ontop(App *a)
 
 static bool start_video_window(App *a, const QueueItem *it, double start)
 {
-    if (!a->have_mpv) {
+    if (!app_mpv_ready(a)) {
         app_toast(a, "libmpv was not found. Install mpv (libmpv) to play videos.");
         return false;
     }
@@ -272,7 +272,7 @@ static bool start_video_window(App *a, const QueueItem *it, double start)
         screenshot_dir_resolve(a->data_dir, a->set.screenshot_dir, shots, sizeof shots);
         VideoOptions o = { a->mpv_dir, start, false, a->mpv_event, true, a->set.mpv_block_network,
                            shots, screenshot_format_name(a->set.screenshot_format),
-                           screenshot_template(a->set.screenshot_template), NULL };
+                           screenshot_template(a->set.screenshot_template), NULL, false, NULL, NULL };
         char pkey[48] = "";
         if (a->set.nsfw_enabled && mpvconf_key_from_hotkey(a->set.hotkey[ACT_NSFW_PANIC], pkey, sizeof pkey)) o.panic_key = pkey;
         ok = video_play(&a->video, &a->mpv, it->path, &o);
@@ -334,7 +334,9 @@ static bool start_item(App *a, int qid, int idx)
     const char *bs2 = SDL_strrchr(it->path, '\\');
     if (bs2 > name) name = bs2;
 #endif
-    DispatchIn din = { qid, it, audio_engine_handles(name ? name + 1 : it->path), a->have_mpv,
+    bool engine = audio_engine_handles(name ? name + 1 : it->path);
+    bool needs_mpv = it->kind == QK_VIDEO || it->kind == QK_BOOK || !engine;      /* a song THC's own engine plays never needs libmpv */
+    DispatchIn din = { qid, it, engine, needs_mpv ? app_mpv_ready(a) : false,
                        P.ab != BK_NONE && !P.paused, a->video.h != NULL, a->set.queue_pause_music_on_video };
     DispatchPlan plan = queue_dispatch(&din);
     if (plan.backend == BACKEND_VIDEO_WINDOW) {
@@ -351,7 +353,7 @@ static bool start_item(App *a, int qid, int idx)
     P.music_suspended = false;
     if (plan.backend == BACKEND_MPV_AUDIO && it->kind == QK_VIDEO) {
         /* listen-only video from the music queue */
-        VideoOptions o = { a->mpv_dir, start, true, a->mpv_event, false, a->set.mpv_block_network, NULL, NULL, NULL, NULL };
+        VideoOptions o = { a->mpv_dir, start, true, a->mpv_event, false, a->set.mpv_block_network, NULL, NULL, NULL, NULL, false, NULL, NULL };
         stop_audio(a);
         if (!video_play(&P.mpv, &a->mpv, it->path, &o)) {
             app_toast(a, "Could not play %s", player_item_masked(a, it) ? "a hidden item" : it->title);
@@ -1097,7 +1099,7 @@ void music_bar(App *a)
             int i = 0;
             while (i < NSPEEDS && k_speeds[i] <= a->set.book_speed + 1e-6) i++;
             set_speed(a, k_speeds[i % NSPEEDS]);
-            if (P.ab == BK_ENGINE && !a->have_mpv) app_toast(a, "Speed also changes pitch without libmpv");
+            if (P.ab == BK_ENGINE && !app_mpv_ready(a)) app_toast(a, "Speed also changes pitch without libmpv");
         }
         rx -= w1 + dp(ui, 8);
         char sl[48];
