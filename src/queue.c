@@ -15,17 +15,75 @@ void queue_init(Queue *q, int id)
     q->rng = 2463534242u;
 }
 
+void queue_clear(Queue *q)
+{
+    for (int i = 0; i < q->n; i++) free(q->items[i].block);
+    q->n = 0;
+    q->cur = -1;
+}
+
 void queue_free(Queue *q)
 {
+    queue_clear(q);
     free(q->items);
     int id = q->id;
     queue_init(q, id);
 }
 
-void queue_clear(Queue *q)
+size_t queue_memory(const Queue *q)
 {
-    q->n = 0;
-    q->cur = -1;
+    size_t b = sizeof *q->items * (size_t)q->cap;
+    for (int i = 0; i < q->n; i++) b += q->items[i].block_len;
+    return b;
+}
+
+/* One block per item, holding its five strings one after another. */
+static bool store(QueueItem *dst, const QueueItemBuf *in)
+{
+    const char *s[5] = { in->rel, in->path, in->title, in->sub, in->art };
+    size_t len[5], total = 0;
+    for (int i = 0; i < 5; i++) {
+        len[i] = strnlen(s[i], 1023) + 1;                  /* the buffers are 1024 at most */
+        total += len[i];
+    }
+    char *blk = malloc(total);
+    if (!blk) return false;
+    const char *p[5];
+    size_t off = 0;
+    for (int i = 0; i < 5; i++) {
+        memcpy(blk + off, s[i], len[i] - 1);
+        blk[off + len[i] - 1] = 0;
+        p[i] = blk + off;
+        off += len[i];
+    }
+    dst->kind = in->kind;
+    dst->root = in->root;
+    dst->mode = in->mode;
+    dst->played = false;
+    dst->size = in->size;
+    dst->rel = p[0];
+    dst->path = p[1];
+    dst->title = p[2];
+    dst->sub = p[3];
+    dst->art = p[4];
+    dst->block = blk;
+    dst->block_len = (uint32_t)total;
+    return true;
+}
+
+void queue_item_to_buf(const QueueItem *it, QueueItemBuf *out)
+{
+    memset(out, 0, sizeof *out);
+    out->kind = it->kind;
+    out->root = it->root;
+    out->mode = it->mode;
+    out->played = it->played;
+    out->size = it->size;
+    snprintf(out->rel, sizeof out->rel, "%s", it->rel);
+    snprintf(out->path, sizeof out->path, "%s", it->path);
+    snprintf(out->title, sizeof out->title, "%s", it->title);
+    snprintf(out->sub, sizeof out->sub, "%s", it->sub);
+    snprintf(out->art, sizeof out->art, "%s", it->art);
 }
 
 static bool grow(Queue *q)
@@ -41,18 +99,19 @@ static bool grow(Queue *q)
     return true;
 }
 
-int queue_insert(Queue *q, int index, const QueueItem *it)
+int queue_insert(Queue *q, int index, const QueueItemBuf *it)
 {
     if (index < 0 || index > q->n || !grow(q)) return -1;
+    QueueItem fresh;
+    if (!store(&fresh, it)) return -1;
     memmove(&q->items[index + 1], &q->items[index], sizeof *q->items * (size_t)(q->n - index));
-    q->items[index] = *it;
-    q->items[index].played = false;
+    q->items[index] = fresh;
     q->n++;
     if (q->cur >= index) q->cur++;       /* the current item moved down with the rest */
     return index;
 }
 
-int queue_add(Queue *q, const QueueItem *it, bool after_current)
+int queue_add(Queue *q, const QueueItemBuf *it, bool after_current)
 {
     int at = after_current && q->cur >= 0 ? q->cur + 1 : q->n;
     if (after_current && q->cur < 0) at = 0;
@@ -62,6 +121,7 @@ int queue_add(Queue *q, const QueueItem *it, bool after_current)
 bool queue_remove(Queue *q, int index)
 {
     if (index < 0 || index >= q->n) return false;
+    free(q->items[index].block);
     memmove(&q->items[index], &q->items[index + 1], sizeof *q->items * (size_t)(q->n - index - 1));
     q->n--;
     if (q->cur > index) q->cur--;
@@ -99,7 +159,9 @@ bool queue_move(Queue *q, int from, int to)
 int queue_transfer(Queue *from, int index, Queue *to, bool after_current)
 {
     if (index < 0 || index >= from->n) return -1;
-    QueueItem it = from->items[index];
+    QueueItemBuf it;
+    queue_item_to_buf(&from->items[index], &it);
+    it.played = false;
     int at = queue_add(to, &it, after_current);
     if (at >= 0) queue_remove(from, index);
     return at;
@@ -240,7 +302,7 @@ void queue_import_m3u8(Queue *q, const char *text, QueueResolve resolve, void *u
             }
             continue;
         }
-        QueueItem it;
+        QueueItemBuf it;
         memset(&it, 0, sizeof it);
         it.kind = kind;
         it.root = root;
@@ -259,24 +321,23 @@ void queue_import_m3u8(Queue *q, const char *text, QueueResolve resolve, void *u
 DispatchPlan queue_dispatch(const DispatchIn *in)
 {
     DispatchPlan p = { BACKEND_SKIP, false, false, false };
-    const QueueItem *it = in->item;
-    if (!it) return p;
-    if (it->kind == QK_VIDEO) {
-        if (in->queue == QUEUE_VIDEO || it->mode == QMODE_WINDOW) {
+    if (!in->has_item) return p;
+    if (in->kind == QK_VIDEO) {
+        if (in->queue == QUEUE_VIDEO || in->mode == QMODE_WINDOW) {
             if (!in->have_mpv) { p.backend = BACKEND_NONE_AVAILABLE; return p; }
             p.backend = BACKEND_VIDEO_WINDOW;
             p.open_window = !in->window_open;
             p.suspend_music = in->audio_playing && in->pause_music_on_video;
             return p;
         }
-        if (it->mode == QMODE_SKIP) return p;                       /* skipped */
+        if (in->mode == QMODE_SKIP) return p;                       /* skipped */
         p.backend = in->have_mpv ? BACKEND_MPV_AUDIO : BACKEND_NONE_AVAILABLE;   /* listen only */
         p.close_window = in->window_open;
         return p;
     }
     /* a song or an audiobook: in the player bar, whatever queue it sits in */
     p.close_window = in->window_open;
-    bool book = it->kind == QK_BOOK;
+    bool book = in->kind == QK_BOOK;
     if (in->have_mpv && (!in->engine_handles || book)) p.backend = BACKEND_MPV_AUDIO;
     else if (in->engine_handles) p.backend = BACKEND_ENGINE;
     else p.backend = BACKEND_NONE_AVAILABLE;

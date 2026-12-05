@@ -26,7 +26,7 @@
 #endif
 
 #ifndef INSPECT_VERSION
-#define INSPECT_VERSION "0.4.1"
+#define INSPECT_VERSION "0.4.2"
 #endif
 
 /* ------------------------------------------------------------------------ */
@@ -727,7 +727,7 @@ static void report_mpv(const char *data)
     if (setting_value(data, "mpv_block_network", v, sizeof v)) block = strcmp(v, "false") && strcmp(v, "0") && strcmp(v, "no");
     kv("Block network in MPV", block ? "on" : "off");
     if (!block) finding("\"Block network in MPV\" is off: mpv.conf may turn on youtube-dl and network protocols.");
-    {   /* the YouTube portal (0.4.1): opt-in, and only through yt-dlp and MPV, never THC's own code */
+    {   /* the YouTube portal (0.4.2): opt-in, and only through yt-dlp and MPV, never THC's own code */
         int yt = 0;
         if (setting_value(data, "youtube_allowed", v, sizeof v)) yt = strcmp(v, "false") && strcmp(v, "0") && strcmp(v, "no");
         kv("YouTube portal network access", yt ? "allowed by the user" : "not allowed");

@@ -18,7 +18,9 @@ enum { QMODE_WINDOW = 0, QMODE_LISTEN, QMODE_SKIP };   /* a video in the music q
 
 #define QUEUE_MAX_ITEMS 20000
 
-typedef struct QueueItem {
+/* An item as the rest of THC builds it: fixed-size, copied freely, never stored. It is about 2.4 KB, so it only lives for a
+ * moment on the stack; the queue stores the compact QueueItem below instead (#38). */
+typedef struct QueueItemBuf {
     int kind;                /* QK_* */
     int root;                /* library root the item came from (app-defined) */
     char rel[512];           /* path relative to its library folder */
@@ -29,6 +31,24 @@ typedef struct QueueItem {
     char art[512];           /* cover: an image path or a tag-art key (app-defined) */
     int mode;                /* QMODE_*: only used for videos in the music queue */
     bool played;
+} QueueItemBuf;
+
+/* An item as the queue holds it: about 80 bytes plus one block holding exactly its strings (a typical item is a few hundred
+ * bytes, not 2.4 KB). The strings are read-only, never NULL, and owned by the queue: they are valid until the item is removed or
+ * the queue is cleared, so copy what must outlive that (queue_item_to_buf). */
+typedef struct QueueItem {
+    int kind;                /* QK_* */
+    int root;                /* library root the item came from (app-defined) */
+    int mode;                /* QMODE_*: only used for videos in the music queue */
+    bool played;
+    int64_t size;
+    const char *rel;         /* path relative to its library folder */
+    const char *path;        /* full path */
+    const char *title;
+    const char *sub;         /* artist, show and episode, ... */
+    const char *art;         /* cover: an image path or a tag-art key (app-defined) */
+    char *block;             /* owns the strings above */
+    uint32_t block_len;
 } QueueItem;
 
 typedef struct Queue {
@@ -49,9 +69,13 @@ void queue_free(Queue *q);
 /* Remove everything. */
 void queue_clear(Queue *q);
 
-/* Add at the end, or right after the current item. Returns the index, or -1 if full. */
-int queue_add(Queue *q, const QueueItem *it, bool after_current);
-int queue_insert(Queue *q, int index, const QueueItem *it);
+/* Add at the end, or right after the current item. The strings are copied into the queue. Returns the index, or -1 if full. */
+int queue_add(Queue *q, const QueueItemBuf *it, bool after_current);
+int queue_insert(Queue *q, int index, const QueueItemBuf *it);
+/* Copy a stored item out (strings cut to the buffer's sizes), for code that keeps an item past the queue changing. */
+void queue_item_to_buf(const QueueItem *it, QueueItemBuf *out);
+/* Heap bytes the queue uses: the item array and every string block. */
+size_t queue_memory(const Queue *q);
 /* Remove one item. The current item may be removed (cur then points at what followed it). */
 bool queue_remove(Queue *q, int index);
 /* Remove every item `pred` says yes to, played ones and upcoming ones alike. The item at `keep` (an index, or -1) is
@@ -89,7 +113,7 @@ bool queue_export_m3u8(const Queue *q, FILE *f, bool relative);
 /* Resolves one line of an imported file to a playable item: fills path and size, returns false
  * if the file is missing. `rel_or_abs` is the line as written, `root` and `kind` come from the
  * comments (or -1 / -1 for a plain M3U). */
-typedef bool (*QueueResolve)(void *ud, int root, int kind, const char *rel_or_abs, QueueItem *out);
+typedef bool (*QueueResolve)(void *ud, int root, int kind, const char *rel_or_abs, QueueItemBuf *out);
 
 typedef struct QueueImport {
     int home;                /* QUEUE_MUSIC or QUEUE_VIDEO from #THC-QUEUE, -1 if not stated */
@@ -103,7 +127,8 @@ void queue_import_m3u8(Queue *q, const char *text, QueueResolve resolve, void *u
 enum { BACKEND_SKIP = 0, BACKEND_VIDEO_WINDOW, BACKEND_ENGINE, BACKEND_MPV_AUDIO, BACKEND_NONE_AVAILABLE };
 typedef struct DispatchIn {
     int queue;                 /* QUEUE_MUSIC / QUEUE_VIDEO: the queue the item is played from */
-    const QueueItem *item;
+    bool has_item;             /* false: nothing to dispatch */
+    int kind, mode;            /* the item's QK_* and QMODE_* */
     bool engine_handles;       /* THC's own engine can decode this file */
     bool have_mpv;
     bool audio_playing;        /* a sound backend is playing (not paused) */

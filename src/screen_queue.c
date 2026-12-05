@@ -17,14 +17,14 @@ static int g_tab = QUEUE_MUSIC;       /* which queue the panel shows */
 static const char *queue_name(int q) { return q == QUEUE_VIDEO ? "video" : "music"; }
 
 /* Which queue does this item go to? "other" sends it to the other one. */
-static int target_queue(const App *a, const QueueItem *it, bool other)
+static int target_queue(const App *a, const QueueItemBuf *it, bool other)
 {
     int q = a->set.queue_add_target == TARGET_ACTIVE ? player_active_queue() : queue_home_of(it->kind);
     if (other) q = q == QUEUE_VIDEO ? QUEUE_MUSIC : QUEUE_VIDEO;
     return q;
 }
 
-static int add_items(App *a, const QueueItem *items, int n, bool other, bool next)
+static int add_items(App *a, const QueueItemBuf *items, int n, bool other, bool next)
 {
     int added = 0, last_q = -1;
     int next_at[QUEUE_COUNT] = { -1, -1 };
@@ -52,21 +52,21 @@ static int add_items(App *a, const QueueItem *items, int n, bool other, bool nex
 
 static void add_node(App *a, int root, const FsNode *f, bool other, bool next)
 {
-    QueueItem it;
+    QueueItemBuf it;
     qitem_from_node(a, &it, root, f, "", "");
     add_items(a, &it, 1, other, next);
 }
 
 /* ---- groups: an album or book folder, a season or a whole show ---- */
 
-static int dir_items(App *a, int root, const char *rel, QueueItem *out, int max)
+static int dir_items(App *a, int root, const char *rel, QueueItemBuf *out, int max)
 {
     FsNode *r = a->lib.root[root];
     FsNode *d = r ? fs_find(r, rel) : NULL;
     return d ? player_items_for(a, root, d, out, max) : 0;
 }
 
-static int show_items(App *a, const char *key, int season, bool unwatched_only, QueueItem *out, int max)
+static int show_items(App *a, const char *key, int season, bool unwatched_only, QueueItemBuf *out, int max)
 {
     const Show *sh = NULL;
     for (int i = 0; i < a->vlib.nshows; i++)
@@ -81,7 +81,7 @@ static int show_items(App *a, const char *key, int season, bool unwatched_only, 
                 HistoryEntry h;
                 if (app_history(a, ep->file, &h) && h.watched) continue;
             }
-            QueueItem *it = &out[n++];
+            QueueItemBuf *it = &out[n++];
             char sub[160];
             if (sh->seasons[s].number > 0) SDL_snprintf(sub, sizeof sub, "%s \xC2\xB7 S%d E%d", sh->title, sh->seasons[s].number, ep->number);
             else SDL_snprintf(sub, sizeof sub, "%s \xC2\xB7 %s", sh->title, ep->label);
@@ -110,7 +110,7 @@ static struct {
     int n;
     struct { char label[56]; int act; } row[14];
     int type;
-    QueueItem item;                 /* CT_ITEM, CT_QROW */
+    QueueItemBuf item;                 /* CT_ITEM, CT_QROW */
     int root;
     char rel[THC_PATH_MAX];         /* CT_DIR: folder; CT_SHOW: the show's key */
     int season;                     /* CT_SHOW: -1 = the whole show */
@@ -217,7 +217,7 @@ static void queue_menu_qrow(App *a, float x, float y, int qid, int idx)
     menu_begin(a, x, y, CT_QROW);
     Queue *q = player_queue(qid);
     if (idx < 0 || idx >= q->n) { M.open = false; return; }
-    M.item = q->items[idx];
+    queue_item_to_buf(&q->items[idx], &M.item);       /* a copy: the menu outlives changes to the queue */
     M.qid = qid;
     M.qidx = idx;
     menu_row(CA_PLAY_NOW, "Play now");
@@ -236,7 +236,7 @@ static void queue_menu_qrow(App *a, float x, float y, int qid, int idx)
     menu_row(CA_REMOVE, "Remove from the queue");
 }
 
-static void goto_item(App *a, const QueueItem *it)
+static void goto_item(App *a, const QueueItemBuf *it)
 {
     char rel[THC_PATH_MAX];
     SDL_strlcpy(rel, it->rel, sizeof rel);
@@ -257,7 +257,7 @@ static void goto_item(App *a, const QueueItem *it)
     if (rel[0]) nav_push(a, nav, book ? ROOT_BOOKS : ROOT_MUSIC, rel);
 }
 
-static void mark_item(App *a, const QueueItem *it, bool played)
+static void mark_item(App *a, const QueueItemBuf *it, bool played)
 {
     if (!app_history_ok(a, it->kind, it->root, it->rel, it->size)) {      /* NSFW: nothing is recorded */
         app_toast(a, played ? "Marked as played" : "Marked as not played");
@@ -311,7 +311,7 @@ static void nsfw_remove_action(App *a)
 
 static void run_action_inner(App *a, int act)
 {
-    QueueItem *buf = NULL;
+    QueueItemBuf *buf = NULL;
     int n = 0;
     bool group = M.type == CT_DIR || M.type == CT_SHOW;
     if (group) {
@@ -652,7 +652,7 @@ bool queue_hotkey(App *a, Action act)
 
 void queue_add_dir(App *a, int root, const FsNode *dir, bool next)
 {
-    QueueItem *buf = SDL_malloc(sizeof *buf * MAX_GROUP);
+    QueueItemBuf *buf = SDL_malloc(sizeof *buf * MAX_GROUP);
     if (!buf) return;
     int n = player_items_for(a, root, dir, buf, MAX_GROUP);
     add_items(a, buf, n, false, next);
@@ -661,7 +661,7 @@ void queue_add_dir(App *a, int root, const FsNode *dir, bool next)
 
 void queue_add_show(App *a, const char *show_key, int season, bool unwatched_only)
 {
-    QueueItem *buf = SDL_malloc(sizeof *buf * MAX_GROUP);
+    QueueItemBuf *buf = SDL_malloc(sizeof *buf * MAX_GROUP);
     if (!buf) return;
     int n = show_items(a, show_key, season, unwatched_only || a->set.queue_season_unwatched_only, buf, MAX_GROUP);
     if (!n) app_toast(a, "Nothing to add: everything here is watched");
@@ -711,7 +711,7 @@ static bool is_abs(const char *p)
     return p[0] == '/' || p[0] == '\\' || (p[0] && p[1] == ':');
 }
 
-static bool import_resolve(void *ud, int root, int kind, const char *line, QueueItem *out)
+static bool import_resolve(void *ud, int root, int kind, const char *line, QueueItemBuf *out)
 {
     App *a = ((ImportCtx *)ud)->a;
     (void)kind;
@@ -771,7 +771,11 @@ static void do_import(App *a, const char *path)
     SDL_free(z);
     int target = imp.home >= 0 ? imp.home : g_tab;
     Queue *q = player_queue(target);
-    for (int i = 0; i < tmp.n; i++) queue_add(q, &tmp.items[i], false);
+    for (int i = 0; i < tmp.n; i++) {
+        QueueItemBuf b;
+        queue_item_to_buf(&tmp.items[i], &b);
+        queue_add(q, &b, false);
+    }
     queue_free(&tmp);
     g_tab = target;
     if (imp.missing) {
@@ -846,7 +850,7 @@ void queue_backlog_restore(App *a)
         for (int i = 0; i < n; i++) {
             if (!settings_history_on(&a->set, rows[i].kind)) continue;
             static const int order[] = { ROOT_VIDEO, ROOT_MUSIC, ROOT_BOOKS };
-            QueueItem it;
+            QueueItemBuf it;
             SDL_zero(it);
             for (int k = 0; k < 3; k++) {
                 int r = order[k];

@@ -101,7 +101,7 @@ static void bench(App *a)
     queue_init(&qu, QUEUE_MUSIC);
     t = SDL_GetTicksNS();
     for (int i = 0; i < 10000; i++) {
-        QueueItem it;
+        QueueItemBuf it;
         memset(&it, 0, sizeof it);
         it.kind = QK_SONG;
         it.size = 1000 + i;

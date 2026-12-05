@@ -70,10 +70,12 @@ bool player_item_masked(App *a, const QueueItem *it)
 const QueueItem *player_display_item(App *a, const QueueItem *it, QueueItem *scratch)
 {
     if (!player_item_masked(a, it)) return it;
-    *scratch = *it;
-    SDL_strlcpy(scratch->title, "Hidden item", sizeof scratch->title);
-    scratch->sub[0] = 0;
-    scratch->art[0] = 0;
+    *scratch = *it;                       /* a shallow stand-in: its strings are literals, so it owns nothing */
+    scratch->title = "Hidden item";
+    scratch->sub = "";
+    scratch->art = "";
+    scratch->block = NULL;
+    scratch->block_len = 0;
     return scratch;
 }
 
@@ -336,7 +338,7 @@ static bool start_item(App *a, int qid, int idx)
 #endif
     bool engine = audio_engine_handles(name ? name + 1 : it->path);
     bool needs_mpv = it->kind == QK_VIDEO || it->kind == QK_BOOK || !engine;      /* a song THC's own engine plays never needs libmpv */
-    DispatchIn din = { qid, it, engine, needs_mpv ? app_mpv_ready(a) : false,
+    DispatchIn din = { qid, true, it->kind, it->mode, engine, needs_mpv ? app_mpv_ready(a) : false,
                        P.ab != BK_NONE && !P.paused, a->video.h != NULL, a->set.queue_pause_music_on_video };
     DispatchPlan plan = queue_dispatch(&din);
     if (plan.backend == BACKEND_VIDEO_WINDOW) {
@@ -459,7 +461,7 @@ void player_play_index(App *a, int qid, int idx)
 }
 
 /* Replace a queue's contents and play from `start_index`. */
-void player_play_items(App *a, int qid, const QueueItem *items, int n, int start_index)
+void player_play_items(App *a, int qid, const QueueItemBuf *items, int n, int start_index)
 {
     Queue *q = &Q[qid];
     flush_progress(a);
@@ -469,7 +471,7 @@ void player_play_items(App *a, int qid, const QueueItem *items, int n, int start
 }
 
 /* Play one item now: right after the current one, keeping the rest of the queue. */
-void player_play_now(App *a, const QueueItem *it)
+void player_play_now(App *a, const QueueItemBuf *it)
 {
     int qid = queue_home_of(it->kind);
     Queue *q = &Q[qid];
@@ -630,7 +632,7 @@ static void strip(const char *name, char *out, size_t cap)
 }
 
 /* Fill a queue item from a library file. `sub` and `art` are optional. */
-void qitem_from_node(App *a, QueueItem *it, int root, const FsNode *f, const char *sub, const char *art)
+void qitem_from_node(App *a, QueueItemBuf *it, int root, const FsNode *f, const char *sub, const char *art)
 {
     memset(it, 0, sizeof *it);
     it->kind = f->kind == MK_VIDEO ? QK_VIDEO : (root == ROOT_BOOKS || f->kind == MK_BOOK) ? QK_BOOK : QK_SONG;
@@ -683,7 +685,7 @@ int music_tracks(const App *a, int root, const FsNode *dir, const FsNode **out, 
 }
 
 /* The items of a folder (an album, a book) or a single file, in play order. Returns the count. */
-int player_items_for(App *a, int root, const FsNode *dir, QueueItem *out, int max)
+int player_items_for(App *a, int root, const FsNode *dir, QueueItemBuf *out, int max)
 {
     char sub[256] = "", art[THC_PATH_MAX] = "";
     const FsNode *an = dir->dir ? fs_find_art(dir) : (dir->parent ? fs_find_art(dir->parent) : NULL);
@@ -704,7 +706,7 @@ int player_items_for(App *a, int root, const FsNode *dir, QueueItem *out, int ma
 
 void music_play_folder(App *a, int root, const FsNode *dir, int track_index)
 {
-    QueueItem *items = SDL_malloc(sizeof *items * MAXQ);
+    QueueItemBuf *items = SDL_malloc(sizeof *items * MAXQ);
     if (!items) return;
     int n = player_items_for(a, root, dir, items, MAXQ);
     if (n > 0) player_play_items(a, QUEUE_MUSIC, items, n, dir->dir ? track_index : 0);
@@ -714,7 +716,7 @@ void music_play_folder(App *a, int root, const FsNode *dir, int track_index)
 /* Play one video now (an episode, a movie). */
 void app_play_video(App *a, int root, const FsNode *file)
 {
-    QueueItem it;
+    QueueItemBuf it;
     qitem_from_node(a, &it, root, file, "", "");
     player_play_now(a, &it);
 }

@@ -2,7 +2,7 @@
  * with stb_image a few per frame and kept in a small texture cache. */
 #include "app.h"
 
-#include "stb_image.h"
+#include "imgload.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -26,18 +26,20 @@ static Uint64 g_tick;
 static SDL_Texture *load(App *a, const char *path)
 {
     size_t len = 0;
-    int w, h, comp;
+    int w, h;
     unsigned char *px;
     if (!strncmp(path, "tag:", 4)) {
         /* a cover embedded in an audio file's tags (read-only) */
         unsigned char *data = tags_read_art(path + 4, &len, NULL, 0);
         if (!data) return NULL;
-        px = stbi_load_from_memory(data, (int)len, &w, &h, &comp, 4);
+        px = thc_load_image(data, len, &w, &h);       /* too large: no cover, the placeholder stays (#21) */
         free(data);
     } else {
+        SDL_PathInfo info;
+        if (SDL_GetPathInfo(path, &info) && info.size > (Uint64)THC_MAX_IMAGE_BYTES) return NULL;   /* never read a huge file whole */
         void *data = SDL_LoadFile(path, &len);
         if (!data) return NULL;
-        px = stbi_load_from_memory(data, (int)len, &w, &h, &comp, 4);
+        px = thc_load_image(data, len, &w, &h);
         SDL_free(data);
     }
     if (!px) return NULL;

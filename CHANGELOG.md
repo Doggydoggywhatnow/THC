@@ -2,6 +2,12 @@
 
 THC uses `x.y.z` versions: major, minor (big features), patch (small features, fixes, security).
 
+## 0.4.2
+
+### Fixed
+- **Very large cover images** (#21): THC decoded every cover at full size before scaling it down, so a 7000x7000 JPEG that is 750 KB on disk raised peak memory from about 160 MB to about 394 MB (in the performance test setup). The image's size is now read from its header first, and anything above 12 megapixels is skipped, leaving the generated placeholder. A normal cover loads exactly as before. The new loader (`include/imgload.h`) has a test with 20-megapixel PNG and JPEG files that are tiny on disk.
+- **Queue memory** (#38): a queue item took 2,392 bytes (a full path, a relative path and an art path were stored inline at their maximum size). The queue now stores each item in about 80 bytes plus one block holding exactly its strings, about 221 bytes for a typical song. A 10,000-item queue drops from about 23 MB to 2 MB. Nothing about how queues behave, export, import or save changed.
+
 ## 0.4.1
 
 ### Fixed

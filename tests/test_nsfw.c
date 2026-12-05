@@ -358,7 +358,7 @@ int main(void)
         const char *paths[] = { "Artist/Fine/a.mp3", "Artist/Hidden Album/b.mp3", "Artist/Fine/c.mp3", "Artist/Hidden Album/d.mp3",
                                 "Artist/Fine/e.mp3", "Artist/Hidden Album/f.mp3" };
         for (int i = 0; i < 6; i++) {
-            QueueItem it;
+            QueueItemBuf it;
             memset(&it, 0, sizeof it);
             it.kind = QK_SONG;
             it.root = 1;
@@ -378,7 +378,7 @@ int main(void)
         queue_free(&q);
         queue_init(&q, QUEUE_MUSIC);
         for (int i = 0; i < 6; i++) {
-            QueueItem it;
+            QueueItemBuf it;
             memset(&it, 0, sizeof it);
             it.kind = QK_SONG;
             it.root = 1;

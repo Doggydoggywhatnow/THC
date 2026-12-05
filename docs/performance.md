@@ -82,5 +82,7 @@ Xvfb, software rendering):
   for a session that never plays a video.
 - The harness now prints the peak **before** its queue stress test as well (`peak_before_queue_kb`), because the queue test is part of
   the harness, not of an idle THC.
-- Still open: a `QueueItem` is 2,392 bytes (a full path, a relative path and an art path are stored inline), so a very large queue costs
-  real memory. Filed separately.
+- A `QueueItem` was 2,392 bytes (a full path, a relative path and an art path stored inline at their maximum size). Since 0.4.2 the queue
+  stores about 80 bytes plus one exactly-sized block per item: 221 bytes for the harness's songs, so its 10,000-item queue costs
+  2 MB, not 23 MB (#38). The harness now ends at **140 / 144 MB** with 50 and 1,000 files, against 196 MB in the 0.3.0 baseline.
+- Covers: an image above 12 megapixels is no longer decoded at all (#21). A 7000x7000 cover raised the peak from 160 MB to 394 MB before.
